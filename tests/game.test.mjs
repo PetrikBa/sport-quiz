@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { activateFiftyFifty, advanceAfterFeedback, expireQuestion, startLevel, submitAnswer } from '../src/domain/game.ts';
+import { calculateRank, getNextLevel, isLevelUnlocked } from '../src/domain/scoring.ts';
+import { getRemainingSeconds } from '../src/domain/timer.ts';
+
+function makeQuestions(count = 10) {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `q-${index}`,
+    category: 'football',
+    subcategory: 'europe',
+    level: 1,
+    question: `Question ${index}`,
+    options: ['Correct', 'Wrong 1', 'Wrong 2', 'Wrong 3'],
+    correctIndex: 0,
+  }));
+}
+
+function start(questions = makeQuestions()) {
+  const result = startLevel(questions, 1, 1_000);
+  assert.equal(result.status, 'success');
+  if (result.status !== 'success') throw new Error('Expected level start to succeed');
+  return result.state;
+}
+
+describe('level session state machine', () => {
+  it('requires ten questions and prevents starting a locked level', () => {
+    assert.equal(startLevel(makeQuestions(9), 1, 0).status, 'error');
+    const locked = startLevel(makeQuestions().map((question) => ({ ...question, level: 2 })), 2, 0);
+    assert.equal(locked.status, 'error');
+    if (locked.status === 'error') assert.equal(locked.reason, 'level_locked');
+  });
+
+  it('locks a selected answer against double submission and advances once', () => {
+    const feedback = submitAnswer(start(), 0, 2_000);
+    assert.equal(feedback.status, 'feedback');
+    assert.equal(submitAnswer(feedback, 1, 2_000), feedback);
+    const next = advanceAfterFeedback(feedback, 3_000);
+    assert.equal(next.status, 'question');
+    if (next.status === 'question') {
+      assert.equal(next.questionIndex, 1);
+      assert.equal(next.fiftyFiftyUsed, false);
+      assert.equal(next.deadline, 18_000);
+    }
+  });
+
+  it('converts an expired question to timeout feedback with no points', () => {
+    const timedOut = expireQuestion(start(), 16_000);
+    assert.equal(timedOut.status, 'feedback');
+    if (timedOut.status === 'feedback') {
+      assert.equal(timedOut.outcome, 'timeout');
+      assert.equal(timedOut.pointsEarned, 0);
+      assert.equal(timedOut.selectedOptionIndex, null);
+    }
+  });
+
+  it('applies the 50:50 lifeline once without changing the correct option', () => {
+    const questionState = start();
+    const helped = activateFiftyFifty(questionState);
+    assert.deepEqual(helped.eliminatedOptionIndexes, [1, 2]);
+    assert.equal(helped.questions[0].correctIndex, 0);
+    assert.equal(activateFiftyFifty(helped), helped);
+    assert.equal(submitAnswer(helped, 1, 2_000), helped);
+  });
+
+  it('summarizes pass status, rank, and next-level unlock after ten answers', () => {
+    let state = start();
+    for (let index = 0; index < 10; index += 1) {
+      state = submitAnswer(state, index < 7 ? 0 : 1, state.deadline - 1_000);
+      state = advanceAfterFeedback(state, state.deadline);
+    }
+    assert.equal(state.status, 'summary');
+    if (state.status === 'summary') {
+      assert.equal(state.correctCount, 7);
+      assert.equal(state.passed, true);
+      assert.equal(state.nextLevelUnlocked, true);
+      assert.equal(state.rank, 2);
+    }
+  });
+});
+
+describe('timer and progression helpers', () => {
+  it('derives remaining seconds from absolute deadline', () => {
+    assert.equal(getRemainingSeconds(15_000, 10_100), 5);
+    assert.equal(getRemainingSeconds(15_000, 15_000), 0);
+  });
+
+  it('unlocks only the next sequential level and counts unique completed levels for rank', () => {
+    assert.equal(isLevelUnlocked(1, []), true);
+    assert.equal(isLevelUnlocked(3, [1]), false);
+    assert.equal(isLevelUnlocked(2, [1]), true);
+    assert.equal(getNextLevel(10), null);
+    assert.equal(calculateRank([1, 1, 2]), 3);
+  });
+});

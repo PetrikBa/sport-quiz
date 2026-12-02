@@ -5,7 +5,7 @@ import type {
   QuestionValidationResult,
   Subcategory,
   ValidationIssue,
-} from './question';
+} from './question.ts';
 
 const SUBCATEGORIES: readonly Subcategory[] = [
   'current',

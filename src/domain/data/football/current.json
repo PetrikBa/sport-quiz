@@ -7,5 +7,86 @@
     "question": "How many players from one team are on the pitch at kickoff in a standard match?",
     "options": ["9", "10", "11", "12"],
     "correctIndex": 2
+  },
+  {
+    "id": "football-current-002",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "How long is standard regulation playing time in a football match before stoppage time?",
+    "options": ["60 minutes", "80 minutes", "90 minutes", "100 minutes"],
+    "correctIndex": 2
+  },
+  {
+    "id": "football-current-003",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "Which body part is an outfield player allowed to use intentionally to play the ball?",
+    "options": ["Hand", "Forearm", "Head", "Fingertips"],
+    "correctIndex": 2
+  },
+  {
+    "id": "football-current-004",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "What does a referee usually show to a player to issue a caution?",
+    "options": ["Blue card", "Yellow card", "Green card", "White card"],
+    "correctIndex": 1
+  },
+  {
+    "id": "football-current-005",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "What is awarded when the attacking team kicks the ball over the defending team's goal line and a defender touched it last?",
+    "options": ["Goal kick", "Corner kick", "Throw-in", "Drop ball"],
+    "correctIndex": 1
+  },
+  {
+    "id": "football-current-006",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "How many points are typically awarded for a win in standard league standings?",
+    "options": ["1", "2", "3", "4"],
+    "correctIndex": 2
+  },
+  {
+    "id": "football-current-007",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "Which player on the field is primarily allowed to handle the ball inside their own penalty area?",
+    "options": ["Centre-back", "Goalkeeper", "Striker", "Winger"],
+    "correctIndex": 1
+  },
+  {
+    "id": "football-current-008",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "What restarts play after the ball crosses the touchline completely on the ground or in the air?",
+    "options": ["Penalty kick", "Throw-in", "Free kick", "Corner kick"],
+    "correctIndex": 1
+  },
+  {
+    "id": "football-current-009",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "What happens when a player receives a second yellow card in the same match?",
+    "options": ["Nothing", "Red card and dismissal", "Penalty kick", "Substitution is forced"],
+    "correctIndex": 1
+  },
+  {
+    "id": "football-current-010",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "Where is a penalty kick taken from in standard association football?",
+    "options": ["Centre spot", "Penalty spot", "Corner arc", "Halfway line"],
+    "correctIndex": 1
   }
 ]
