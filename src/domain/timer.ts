@@ -1,4 +1,4 @@
-export const DEFAULT_QUESTION_DURATION_MS = 15_000;
+export const DEFAULT_QUESTION_DURATION_MS = 20_000;
 
 export function getRemainingTimeMs(deadline: number, now: number): number {
   if (!Number.isFinite(deadline) || !Number.isFinite(now)) return 0;

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sport Quiz</string>
+    <string name="title_activity_main">Sport Quiz</string>
+    <string name="package_name">com.sportquiz.app</string>
+    <string name="custom_url_scheme">com.sportquiz.app</string>
+</resources>

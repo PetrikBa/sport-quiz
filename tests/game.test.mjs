@@ -40,12 +40,12 @@ describe('level session state machine', () => {
     if (next.status === 'question') {
       assert.equal(next.questionIndex, 1);
       assert.equal(next.fiftyFiftyUsed, false);
-      assert.equal(next.deadline, 18_000);
+      assert.equal(next.deadline, 23_000);
     }
   });
 
   it('converts an expired question to timeout feedback with no points', () => {
-    const timedOut = expireQuestion(start(), 16_000);
+    const timedOut = expireQuestion(start(), 21_000);
     assert.equal(timedOut.status, 'feedback');
     if (timedOut.status === 'feedback') {
       assert.equal(timedOut.outcome, 'timeout');

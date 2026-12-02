@@ -54,7 +54,7 @@ describe('persisted data validation', () => {
     assert.equal(recovered.session?.status, 'question');
     if (recovered.session?.status === 'question') {
       assert.equal(recovered.session.questionStartedAt, 1_000);
-      assert.equal(recovered.session.deadline, 16_000);
+      assert.equal(recovered.session.deadline, 21_000);
     }
   });
 });
@@ -64,7 +64,7 @@ describe('game repository', () => {
     const repository = new GameRepository(new MemoryStorageAdapter());
     repository.saveSession(makeQuestionState());
     assert.equal(repository.loadSession(5_000)?.status, 'question');
-    const resumedLate = repository.loadSession(16_000);
+    const resumedLate = repository.loadSession(21_000);
     assert.equal(resumedLate?.status, 'feedback');
     if (resumedLate?.status === 'feedback') assert.equal(resumedLate.outcome, 'timeout');
   });
