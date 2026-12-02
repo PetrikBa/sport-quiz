@@ -1,0 +1,11 @@
+[
+  {
+    "id": "football-2010-2020-001",
+    "category": "football",
+    "subcategory": "2010-2020",
+    "level": 1,
+    "question": "Which country won the 2014 FIFA World Cup?",
+    "options": ["Argentina", "Germany", "Brazil", "Netherlands"],
+    "correctIndex": 1
+  }
+]

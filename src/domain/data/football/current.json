@@ -1,0 +1,11 @@
+[
+  {
+    "id": "football-current-001",
+    "category": "football",
+    "subcategory": "current",
+    "level": 1,
+    "question": "How many players from one team are on the pitch at kickoff in a standard match?",
+    "options": ["9", "10", "11", "12"],
+    "correctIndex": 2
+  }
+]

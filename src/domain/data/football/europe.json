@@ -1,0 +1,12 @@
+[
+  {
+    "id": "football-europe-001",
+    "category": "football",
+    "subcategory": "europe",
+    "level": 1,
+    "question": "Which country won UEFA Euro 2020?",
+    "options": ["Italy", "England", "France", "Spain"],
+    "correctIndex": 0,
+    "explanation": "Italy won the final on penalties."
+  }
+]
