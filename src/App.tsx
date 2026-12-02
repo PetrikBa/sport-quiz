@@ -1,122 +1,95 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { calculateProgressRank } from './domain/progress.ts';
+import type { Level } from './domain/question.ts';
+import { AppShell } from './components/AppShell.tsx';
+import { FeedbackScreen } from './components/FeedbackScreen.tsx';
+import { LeaderboardScreen } from './components/LeaderboardScreen.tsx';
+import { LevelsScreen } from './components/LevelsScreen.tsx';
+import { MenuScreen } from './components/MenuScreen.tsx';
+import { NoAdsScreen } from './components/NoAdsScreen.tsx';
+import { QuestionScreen } from './components/QuestionScreen.tsx';
+import { SummaryScreen } from './components/SummaryScreen.tsx';
+import { useGameController } from './hooks/useGameController.ts';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const game = useGameController();
+  const rank = calculateProgressRank(game.stored.progress);
+  const home = () => game.leaveGame();
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <AppShell adsRemoved={game.stored.adsRemoved} rank={rank} onHome={home}>
+      {game.view.screen === 'menu' && <MenuScreen
+        hasSession={game.stored.session !== null}
+        completedLevels={game.stored.progress.filter((entry) => entry.completed).length}
+        onContinue={game.resumeSession}
+        onSelectSubcategory={game.showLevels}
+        onLeaderboard={() => game.openLeaderboard({ screen: 'menu' })}
+        onNoAds={() => game.openNoAds({ screen: 'menu' })}
+      />}
 
-      <div className="ticks"></div>
+      {game.view.screen === 'levels' && <LevelsScreen
+        subcategory={game.view.subcategory}
+        progress={game.stored.progress}
+        unlockedLevels={game.getUnlockedLevels(game.view.category, game.view.subcategory)}
+        resumableLevel={game.stored.session && game.stored.session.questions[0]?.category === game.view.category && game.stored.session.questions[0]?.subcategory === game.view.subcategory ? game.stored.session.level : null}
+        onBack={home}
+        onStart={(level) => game.startNewLevel(game.view.screen === 'levels' ? game.view.category : 'football', game.view.screen === 'levels' ? game.view.subcategory : 'current', level)}
+        onResume={game.resumeSession}
+      />}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      {game.view.screen === 'question' && <QuestionScreen
+        game={game.view.game}
+        remainingSeconds={game.remainingSeconds}
+        onAnswer={game.chooseAnswer}
+        onFiftyFifty={game.useLifeline}
+        onLeave={home}
+      />}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {game.view.screen === 'feedback' && <FeedbackScreen game={game.view.game} onNext={game.nextAfterFeedback} onLeave={home} />}
+
+      {game.view.screen === 'summary' && <SummaryScreen
+        game={game.view.game}
+        rank={rank}
+        onPlayAgain={() => {
+          if (game.view.screen !== 'summary') return;
+          const question = game.view.game.questions[0];
+          game.startNewLevel(question.category, question.subcategory, game.view.game.level);
+        }}
+        onNextLevel={() => {
+          if (game.view.screen !== 'summary') return;
+          const nextLevel = (game.view.game.level + 1) as Level;
+          const question = game.view.game.questions[0];
+          game.startNewLevel(question.category, question.subcategory, nextLevel);
+        }}
+        onLevels={() => {
+          if (game.view.screen === 'summary') game.showLevels(game.view.game.questions[0].subcategory);
+        }}
+        onLeaderboard={() => {
+          if (game.view.screen === 'summary') game.openLeaderboard(game.view);
+        }}
+      />}
+
+      {game.view.screen === 'leaderboard' && <LeaderboardScreen
+        entries={game.stored.leaderboard}
+        onBack={() => {
+          if (game.view.screen === 'leaderboard') game.closeOverlay(game.view.returnTo);
+        }}
+      />}
+
+      {game.view.screen === 'shop_no_ads' && <NoAdsScreen
+        adsRemoved={game.stored.adsRemoved}
+        onBack={() => {
+          if (game.view.screen === 'shop_no_ads') game.closeOverlay(game.view.returnTo);
+        }}
+        onSetAdsRemoved={game.setAdsRemoved}
+      />}
+
+      {game.view.screen === 'empty' && <section className="screen-stack empty-screen">
+        <button className="back-link" onClick={game.returnFromEmpty}><span aria-hidden="true">←</span> Back</button>
+        <div className="empty-card"><span aria-hidden="true">!</span><p className="eyebrow">LEVEL {game.view.level}</p><h1>Not enough questions</h1><p>This level has {game.view.available} of the 10 valid questions required. The game cannot start yet.</p><button className="primary-button full-button" onClick={game.returnFromEmpty}>Got it</button></div>
+      </section>}
+    </AppShell>
+  );
 }
 
-export default App
+export default App;
