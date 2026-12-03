@@ -8,6 +8,7 @@ import { MenuScreen } from './components/MenuScreen.tsx';
 import { NoAdsScreen } from './components/NoAdsScreen.tsx';
 import { QuestionScreen } from './components/QuestionScreen.tsx';
 import { SummaryScreen } from './components/SummaryScreen.tsx';
+import { SettingsScreen } from './components/SettingsScreen.tsx';
 import { useGameController } from './hooks/useGameController.ts';
 import './App.css';
 
@@ -25,6 +26,7 @@ function App() {
         onSelectSubcategory={game.showLevels}
         onLeaderboard={() => game.openLeaderboard({ screen: 'menu' })}
         onNoAds={() => game.openNoAds({ screen: 'menu' })}
+        onSettings={() => game.openSettings({ screen: 'menu' })}
       />}
 
       {game.view.screen === 'levels' && <LevelsScreen
@@ -82,6 +84,12 @@ function App() {
           if (game.view.screen === 'shop_no_ads') game.closeOverlay(game.view.returnTo);
         }}
         onSetAdsRemoved={game.setAdsRemoved}
+      />}
+
+      {game.view.screen === 'settings' && <SettingsScreen
+        hapticsEnabled={game.stored.hapticsEnabled}
+        onBack={() => game.closeOverlay(game.view.screen === 'settings' ? game.view.returnTo : { screen: 'menu' })}
+        onSetHapticsEnabled={game.setHapticsEnabled}
       />}
 
       {game.view.screen === 'empty' && <section className="screen-stack empty-screen">

@@ -127,3 +127,4 @@ h2 { margin: 4px 0 0; color: var(--ink); font-size: 22px; font-weight: 780; lett
   .hero-card { min-height: 185px; }
   .answer-button { min-height: 48px; }
 }
+.setting-row { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; cursor: pointer; }.setting-row > span { display: flex; flex-direction: column; gap: 4px; }.setting-row strong { color: var(--ink); font-size: 12px; }.setting-row small { color: var(--muted); font-size: 10px; }.setting-row input { width: 22px; height: 22px; accent-color: #578244; }

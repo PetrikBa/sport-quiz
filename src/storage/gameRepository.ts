@@ -75,6 +75,14 @@ export class GameRepository {
     return this.load().adsRemoved;
   }
 
+  setHapticsEnabled(hapticsEnabled: boolean): void {
+    this.update((data) => ({ ...data, hapticsEnabled }));
+  }
+
+  getHapticsEnabled(): boolean {
+    return this.load().hapticsEnabled;
+  }
+
   getRank(): number {
     return calculateProgressRank(this.load().progress);
   }

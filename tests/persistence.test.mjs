@@ -31,6 +31,12 @@ describe('persisted data validation', () => {
     assert.deepEqual(parsePersistedGameData('{broken'), createDefaultPersistedGameData());
   });
 
+  it('defaults the haptics preference on when loading older persisted data', () => {
+    const olderData = { ...createDefaultPersistedGameData() };
+    delete olderData.hapticsEnabled;
+    assert.equal(parsePersistedGameData(JSON.stringify(olderData)).hapticsEnabled, true);
+  });
+
   it('falls back safely from wrong versions, negative values, and invalid field types', () => {
     const invalid = {
       ...createDefaultPersistedGameData(),
@@ -100,6 +106,9 @@ describe('game repository', () => {
     assert.equal(repository.getAdsRemoved(), false);
     repository.setAdsRemoved(true);
     assert.equal(repository.getAdsRemoved(), true);
+    assert.equal(repository.getHapticsEnabled(), true);
+    repository.setHapticsEnabled(false);
+    assert.equal(repository.getHapticsEnabled(), false);
   });
 
   it('falls back to memory when the primary storage throws and keeps using fallback', () => {

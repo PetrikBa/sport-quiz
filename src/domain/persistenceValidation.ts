@@ -121,6 +121,7 @@ export function createValidatedGameData(input: unknown): PersistedGameData {
     progress: normalizeProgress(input.progress),
     leaderboard: normalizeLeaderboard(input.leaderboard),
     adsRemoved: typeof input.adsRemoved === 'boolean' ? input.adsRemoved : false,
+    hapticsEnabled: typeof input.hapticsEnabled === 'boolean' ? input.hapticsEnabled : true,
   };
 }
 

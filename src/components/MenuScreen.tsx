@@ -8,9 +8,10 @@ interface MenuScreenProps {
   onSelectSubcategory: (subcategory: Subcategory) => void;
   onLeaderboard: () => void;
   onNoAds: () => void;
+  onSettings: () => void;
 }
 
-export function MenuScreen({ hasSession, completedLevels, onContinue, onSelectSubcategory, onLeaderboard, onNoAds }: MenuScreenProps) {
+export function MenuScreen({ hasSession, completedLevels, onContinue, onSelectSubcategory, onLeaderboard, onNoAds, onSettings }: MenuScreenProps) {
   return (
     <div className="screen-stack">
       <section className="hero-card">
@@ -65,6 +66,11 @@ export function MenuScreen({ hasSession, completedLevels, onContinue, onSelectSu
       </section>
 
       <section className="secondary-actions">
+        <button className="secondary-card" onClick={onSettings}>
+          <span className="secondary-icon trophy-icon" aria-hidden="true">⚙</span>
+          <span><strong>Settings</strong><small>Vibration and preferences</small></span>
+          <span className="arrow-mark" aria-hidden="true">↗</span>
+        </button>
         <button className="secondary-card" onClick={onLeaderboard}>
           <span className="secondary-icon trophy-icon" aria-hidden="true">♛</span>
           <span><strong>Leaderboard</strong><small>Top scores</small></span>

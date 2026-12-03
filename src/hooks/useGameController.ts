@@ -6,6 +6,7 @@ import type { Category, Level, Subcategory } from '../domain/question.ts';
 import { filterQuestions } from '../domain/questionValidation.ts';
 import { createBrowserStorageAdapter } from '../storage/storageAdapter.ts';
 import { GameRepository } from '../storage/gameRepository.ts';
+import { createHapticsAdapter } from '../services/haptics.ts';
 
 interface MenuView { screen: 'menu' }
 interface LevelsView { screen: 'levels'; category: Category; subcategory: Subcategory }
@@ -23,6 +24,7 @@ interface EmptyView {
 type ReturnableView = MenuView | SummaryView;
 interface LeaderboardView { screen: 'leaderboard'; returnTo: ReturnableView }
 interface NoAdsView { screen: 'shop_no_ads'; returnTo: ReturnableView }
+interface SettingsView { screen: 'settings'; returnTo: ReturnableView }
 
 export type AppView =
   | MenuView
@@ -32,7 +34,8 @@ export type AppView =
   | SummaryView
   | EmptyView
   | LeaderboardView
-  | NoAdsView;
+  | NoAdsView
+  | SettingsView;
 
 function viewForGame(game: GameState): AppView {
   switch (game.status) {
@@ -44,6 +47,7 @@ function viewForGame(game: GameState): AppView {
 
 export function useGameController() {
   const [repository] = useState(() => new GameRepository(createBrowserStorageAdapter()));
+  const [haptics] = useState(() => createHapticsAdapter(() => repository.getHapticsEnabled()));
   const [view, setView] = useState<AppView>(() => ({ screen: 'menu' }));
   const [stored, setStored] = useState(() => repository.load());
   const [remainingSeconds, setRemainingSeconds] = useState(0);
@@ -97,8 +101,9 @@ export function useGameController() {
     lifelineQuestion.current = null;
     setRemainingSeconds(Math.ceil(started.state.durationMs / 1_000));
     setView({ screen: 'question', game: started.state });
+    void haptics.levelStarted();
     refreshStored();
-  }, [beginAction, refreshStored, repository]);
+  }, [beginAction, haptics, refreshStored, repository]);
 
   const resumeSession = useCallback(() => {
     if (!beginAction()) return;
@@ -131,12 +136,14 @@ export function useGameController() {
     if (next.status === 'feedback') {
       repository.saveSession(next);
       setView({ screen: 'feedback', game: next });
+      if (next.outcome === 'correct') void haptics.correctAnswer();
+      else void haptics.incorrectAnswer();
       refreshStored();
     } else {
       actedQuestion.current = null;
       endAction();
     }
-  }, [beginAction, endAction, refreshStored, repository, view]);
+  }, [beginAction, endAction, haptics, refreshStored, repository, view]);
 
   const useLifeline = useCallback(() => {
     if (view.screen !== 'question') return;
@@ -164,6 +171,7 @@ export function useGameController() {
         score: next.score,
         correctCount: next.correctCount,
       }, Date.now());
+      void haptics.levelCompleted(next.passed);
       setView({ screen: 'summary', game: next });
     } else if (next.status === 'question') {
       repository.saveSession(next);
@@ -175,7 +183,7 @@ export function useGameController() {
       return;
     }
     refreshStored();
-  }, [beginAction, endAction, refreshStored, repository, view]);
+  }, [beginAction, endAction, haptics, refreshStored, repository, view]);
 
   const openLeaderboard = useCallback((returnTo: ReturnableView) => {
     setView({ screen: 'leaderboard', returnTo });
@@ -183,6 +191,10 @@ export function useGameController() {
 
   const openNoAds = useCallback((returnTo: ReturnableView) => {
     setView({ screen: 'shop_no_ads', returnTo });
+  }, []);
+
+  const openSettings = useCallback((returnTo: ReturnableView) => {
+    setView({ screen: 'settings', returnTo });
   }, []);
 
   const closeOverlay = useCallback((returnTo: ReturnableView) => setView(returnTo), []);
@@ -193,6 +205,11 @@ export function useGameController() {
 
   const setAdsRemoved = useCallback((value: boolean) => {
     repository.setAdsRemoved(value);
+    refreshStored();
+  }, [refreshStored, repository]);
+
+  const setHapticsEnabled = useCallback((value: boolean) => {
+    repository.setHapticsEnabled(value);
     refreshStored();
   }, [refreshStored, repository]);
 
@@ -216,6 +233,7 @@ export function useGameController() {
       if (expired.status === 'feedback') {
         repository.saveSession(expired);
         setView({ screen: 'feedback', game: expired });
+        void haptics.incorrectAnswer();
         refreshStored();
       } else {
         endAction();
@@ -234,7 +252,7 @@ export function useGameController() {
       document.removeEventListener('visibilitychange', reconcileClock);
       window.removeEventListener('pagehide', saveBeforeExit);
     };
-  }, [beginAction, endAction, refreshStored, repository, view]);
+  }, [beginAction, endAction, haptics, refreshStored, repository, view]);
 
   return {
     view,
@@ -249,9 +267,11 @@ export function useGameController() {
     nextAfterFeedback,
     openLeaderboard,
     openNoAds,
+    openSettings,
     closeOverlay,
     returnFromEmpty,
     setAdsRemoved,
+    setHapticsEnabled,
     getUnlockedLevels,
     getAvailableQuestionCount,
   };

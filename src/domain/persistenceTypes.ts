@@ -10,6 +10,7 @@ export interface PersistedGameData {
   progress: ProgressEntry[];
   leaderboard: LeaderboardEntry[];
   adsRemoved: boolean;
+  hapticsEnabled: boolean;
 }
 
 export function createDefaultPersistedGameData(): PersistedGameData {
@@ -19,5 +20,6 @@ export function createDefaultPersistedGameData(): PersistedGameData {
     progress: [],
     leaderboard: [],
     adsRemoved: false,
+    hapticsEnabled: true,
   };
 }
