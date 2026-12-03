@@ -17,6 +17,13 @@ describe('validateQuestionDataset', () => {
     assert.deepEqual(validateQuestionDataset([question]), { status: 'success', questions: [question] });
   });
 
+  it('accepts the optional shuffleOptions flag and rejects non-boolean values', () => {
+    assert.equal(validateQuestionDataset([{ ...question, shuffleOptions: false }]).status, 'success');
+    const invalid = validateQuestionDataset([{ ...question, shuffleOptions: 'false' }]);
+    assert.equal(invalid.status, 'error');
+    if (invalid.status === 'error') assert.ok(invalid.issues.some((issue) => issue.field === 'shuffleOptions'));
+  });
+
   it('reports missing and invalid fields with item indices', () => {
     const result = validateQuestionDataset([{ ...question, id: '', level: 11, options: ['ok', '  '], correctIndex: 2 }]);
     assert.equal(result.status, 'error');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { startLevel, submitAnswer } from '../src/domain/game.ts';
+import { activateFiftyFifty, startLevel, submitAnswer } from '../src/domain/game.ts';
 import { createDefaultPersistedGameData } from '../src/domain/persistenceTypes.ts';
 import { parsePersistedGameData } from '../src/domain/persistenceValidation.ts';
 import { GameRepository } from '../src/storage/gameRepository.ts';
@@ -18,8 +18,8 @@ function makeQuestions() {
   }));
 }
 
-function makeQuestionState() {
-  const started = startLevel(makeQuestions(), 1, 1_000);
+function makeQuestionState(random = () => 0.999999) {
+  const started = startLevel(makeQuestions(), 1, 1_000, [], 20_000, random);
   assert.equal(started.status, 'success');
   if (started.status !== 'success') throw new Error('Expected level to start');
   return started.state;
@@ -62,6 +62,48 @@ describe('persisted data validation', () => {
       assert.equal(recovered.session.questionStartedAt, 1_000);
       assert.equal(recovered.session.deadline, 21_000);
     }
+  });
+
+  it('restores the saved shuffled question and option order without reshuffling', () => {
+    const session = makeQuestionState(() => 0);
+    const recovered = parsePersistedGameData(JSON.stringify({ ...createDefaultPersistedGameData(), session }));
+    assert.ok(recovered.session);
+    assert.deepEqual(recovered.session?.questions, session.questions);
+    assert.equal(recovered.session?.questions[0].id, 'persist-q-1');
+    assert.deepEqual(recovered.session?.questions[0].options, ['Wrong 1', 'Wrong 2', 'Wrong 3', 'Correct']);
+    assert.equal(recovered.session?.questions[0].correctIndex, 3);
+  });
+
+  it('continues a no-shuffle question with its 50:50 state and correct index intact', () => {
+    const storage = new MemoryStorageAdapter();
+    const repository = new GameRepository(storage);
+    const questions = makeQuestions().map((question) => ({
+      ...question,
+      options: ['Wrong 1', 'Wrong 2', 'Correct', 'Wrong 3'],
+      correctIndex: 2,
+      shuffleOptions: false,
+    }));
+    const started = startLevel(questions, 1, 1_000, [], 20_000, () => 0);
+    assert.equal(started.status, 'success');
+    if (started.status !== 'success') throw new Error('Expected level to start');
+
+    const helped = activateFiftyFifty(started.state);
+    assert.deepEqual(helped.eliminatedOptionIndexes, [0, 1]);
+    repository.saveSession(helped);
+
+    const continued = new GameRepository(storage).loadSession(5_000);
+    assert.ok(continued);
+    if (continued?.status !== 'question') throw new Error('Expected question session to continue');
+    const currentQuestion = continued.questions[continued.questionIndex];
+    assert.equal(currentQuestion.shuffleOptions, false);
+    assert.deepEqual(currentQuestion.options, ['Wrong 1', 'Wrong 2', 'Correct', 'Wrong 3']);
+    assert.equal(currentQuestion.correctIndex, 2);
+    assert.equal(continued.fiftyFiftyUsed, true);
+    assert.deepEqual(continued.eliminatedOptionIndexes, [0, 1]);
+
+    const feedback = submitAnswer(continued, 2, 5_000);
+    assert.equal(feedback.status, 'feedback');
+    if (feedback.status === 'feedback') assert.equal(feedback.outcome, 'correct');
   });
 });
 

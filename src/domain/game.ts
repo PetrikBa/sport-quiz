@@ -10,6 +10,8 @@ import {
   QUESTIONS_PER_LEVEL,
 } from './scoring.ts';
 import { DEFAULT_QUESTION_DURATION_MS, getRemainingTimeMs } from './timer.ts';
+import { shuffleArray } from './shuffle.ts';
+import type { RandomSource } from './shuffle.ts';
 
 export function startLevel(
   questions: readonly Question[],
@@ -17,6 +19,7 @@ export function startLevel(
   now: number,
   completedLevels: readonly Level[] = [],
   durationMs = DEFAULT_QUESTION_DURATION_MS,
+  random: RandomSource = Math.random,
 ): StartLevelResult {
   if (!Number.isFinite(now)) {
     return { status: 'error', reason: 'invalid_timestamp', required: QUESTIONS_PER_LEVEL, available: questions.length };
@@ -35,9 +38,20 @@ export function startLevel(
     return { status: 'error', reason: 'level_locked', required: QUESTIONS_PER_LEVEL, available: questions.length };
   }
 
+  const shuffledQuestions = shuffleArray(levelQuestions, random).map((question) => {
+    if (question.shuffleOptions === false) return { ...question, options: [...question.options] };
+    const optionsWithOriginalIndexes = question.options.map((option, index) => ({ option, index }));
+    const shuffledOptions = shuffleArray(optionsWithOriginalIndexes, random);
+    return {
+      ...question,
+      options: shuffledOptions.map(({ option }) => option),
+      correctIndex: shuffledOptions.findIndex(({ index }) => index === question.correctIndex),
+    };
+  });
+
   const state: QuestionState = {
     status: 'question',
-    questions: levelQuestions,
+    questions: shuffledQuestions,
     level,
     questionIndex: 0,
     questionStartedAt: now,

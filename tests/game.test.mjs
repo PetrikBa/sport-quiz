@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { activateFiftyFifty, advanceAfterFeedback, expireQuestion, startLevel, submitAnswer } from '../src/domain/game.ts';
 import { calculateRank, getNextLevel, isLevelUnlocked } from '../src/domain/scoring.ts';
+import { shuffleArray } from '../src/domain/shuffle.ts';
 import { getRemainingSeconds } from '../src/domain/timer.ts';
 
 function makeQuestions(count = 10) {
@@ -16,8 +17,8 @@ function makeQuestions(count = 10) {
   }));
 }
 
-function start(questions = makeQuestions()) {
-  const result = startLevel(questions, 1, 1_000);
+function start(questions = makeQuestions(), random = () => 0.999999) {
+  const result = startLevel(questions, 1, 1_000, [], 20_000, random);
   assert.equal(result.status, 'success');
   if (result.status !== 'success') throw new Error('Expected level start to succeed');
   return result.state;
@@ -29,6 +30,53 @@ describe('level session state machine', () => {
     const locked = startLevel(makeQuestions().map((question) => ({ ...question, level: 2 })), 2, 0);
     assert.equal(locked.status, 'error');
     if (locked.status === 'error') assert.equal(locked.reason, 'level_locked');
+  });
+
+  it('shuffles questions and options while keeping the correct answer and 50:50 indexes aligned', () => {
+    const questions = makeQuestions();
+    const state = start(questions, () => 0);
+    assert.equal(state.questions[0].id, 'q-1');
+    assert.deepEqual(state.questions[0].options, ['Wrong 1', 'Wrong 2', 'Wrong 3', 'Correct']);
+    assert.equal(state.questions[0].correctIndex, 3);
+    assert.equal(questions[0].correctIndex, 0);
+
+    const helped = activateFiftyFifty(state);
+    assert.deepEqual(helped.eliminatedOptionIndexes, [0, 1]);
+    const feedback = submitAnswer(helped, 3, 2_000);
+    assert.equal(feedback.status, 'feedback');
+    if (feedback.status === 'feedback') assert.equal(feedback.outcome, 'correct');
+  });
+
+  it('preserves options and correctIndex when shuffleOptions is false', () => {
+    const questions = makeQuestions();
+    questions[0].shuffleOptions = false;
+    const state = start(questions, () => 0);
+    const preserved = state.questions.find((question) => question.id === 'q-0');
+    assert.ok(preserved);
+    assert.deepEqual(preserved.options, ['Correct', 'Wrong 1', 'Wrong 2', 'Wrong 3']);
+    assert.equal(preserved.correctIndex, 0);
+    assert.deepEqual(state.questions[0].options, ['Wrong 1', 'Wrong 2', 'Wrong 3', 'Correct']);
+    assert.equal(state.questions[0].correctIndex, 3);
+  });
+
+  it('keeps shuffled arrays as permutations for boundary random values', () => {
+    const cases = [
+      { name: 'zero', sample: 0, expected: [1, 2, 3, 0] },
+      { name: 'near one', sample: 0.999999999, expected: [0, 1, 2, 3] },
+      { name: 'one', sample: 1, expected: [0, 1, 2, 3] },
+      { name: 'negative', sample: -1, expected: [1, 2, 3, 0] },
+      { name: 'above one', sample: 2, expected: [0, 1, 2, 3] },
+      { name: 'NaN', sample: Number.NaN, expected: [0, 3, 1, 2] },
+      { name: 'infinity', sample: Number.POSITIVE_INFINITY, expected: [0, 3, 1, 2] },
+    ];
+
+    for (const { name, sample, expected } of cases) {
+      const input = [0, 1, 2, 3];
+      const shuffled = shuffleArray(input, () => sample);
+      assert.deepEqual(shuffled, expected, name);
+      assert.deepEqual([...shuffled].sort(), input, `${name} keeps every item exactly once`);
+      assert.deepEqual(input, [0, 1, 2, 3], `${name} does not mutate the input`);
+    }
   });
 
   it('locks a selected answer against double submission and advances once', () => {

@@ -17,6 +17,7 @@ export interface Question {
   question: string;
   options: string[];
   correctIndex: number;
+  shuffleOptions?: boolean;
   explanation?: string;
 }
 

@@ -69,6 +69,9 @@ function validateQuestion(value: unknown, index: number): ValidationIssue[] {
   if ('explanation' in value && typeof value.explanation !== 'string') {
     issues.push({ index, field: 'explanation', reason: 'Expected a string when provided.' });
   }
+  if ('shuffleOptions' in value && typeof value.shuffleOptions !== 'boolean') {
+    issues.push({ index, field: 'shuffleOptions', reason: 'Expected a boolean when provided.' });
+  }
   return issues;
 }
 
