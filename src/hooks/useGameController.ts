@@ -1,19 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCatalogTier, getTierProgressRules, QuestionCatalog } from '../data/questionCatalog.ts';
 import type { ManifestLoadResult, QuestionCatalogManifest } from '../data/questionCatalog.ts';
-import { advanceAfterFeedback, activateFiftyFifty, expireQuestion, startLevel, submitAnswer } from '../domain/game.ts';
-import type { FeedbackState, GameState, QuestionState, SummaryDisplayState, SummaryState } from '../domain/gameTypes.ts';
+import {
+  advanceAfterAnswer,
+  activateFiftyFifty,
+  beginRewardedCreditRequest,
+  expireQuestion,
+  finishRewardedCreditRequest,
+  setRewardedCreditPhase,
+  startLevel,
+  submitAnswer,
+} from '../domain/game.ts';
+import type { GameState, QuestionState, SummaryDisplayState, SummaryState } from '../domain/gameTypes.ts';
 import type { CanonicalLevelKey, CategoryPath, Level } from '../domain/question.ts';
 import type { PersistedGameData } from '../domain/persistenceTypes.ts';
 import { getUnlockedQuizzes } from '../domain/progress.ts';
 import { createBrowserStorageAdapter } from '../storage/storageAdapter.ts';
 import { GameRepository } from '../storage/gameRepository.ts';
 import { createHapticsAdapter } from '../services/haptics.ts';
+import { createRewardedAdAdapter, createRewardedRequestId, createUnavailableRewardedAdDriver } from '../services/rewardedAds.ts';
+import type { RewardedAdDriver } from '../services/rewardedAds.ts';
 
 interface MenuView { screen: 'menu' }
 interface LevelsView { screen: 'levels'; path: CategoryPath }
 interface QuestionView { screen: 'question'; game: QuestionState }
-interface FeedbackView { screen: 'feedback'; game: FeedbackState }
 interface SummaryView { screen: 'summary'; game: SummaryDisplayState; path: CategoryPath }
 interface LoadingView { screen: 'loading'; returnTo: LevelsView; message: string }
 interface EmptyView {
@@ -32,7 +42,6 @@ export type AppView =
   | MenuView
   | LevelsView
   | QuestionView
-  | FeedbackView
   | SummaryView
   | LoadingView
   | EmptyView
@@ -50,10 +59,13 @@ export interface ControllerStoredState extends Omit<PersistedGameData, 'session'
   sessionKey: CanonicalLevelKey | null;
 }
 
+const ANSWER_RESULT_DURATION_MS = 1_100;
+
 function toControllerState(data: PersistedGameData): ControllerStoredState {
   const firstQuestion = data.session?.questions[0];
   return {
     schemaVersion: data.schemaVersion,
+    fiftyFiftyBalances: data.fiftyFiftyBalances,
     progress: data.progress,
     leaderboard: data.leaderboard,
     adsRemoved: data.adsRemoved,
@@ -71,7 +83,6 @@ function toControllerState(data: PersistedGameData): ControllerStoredState {
 function viewForGame(game: GameState): AppView {
   switch (game.status) {
     case 'question': return { screen: 'question', game };
-    case 'feedback': return { screen: 'feedback', game };
     case 'summary': {
       const firstQuestion = game.questions[0];
       return {
@@ -98,10 +109,11 @@ function summaryDisplayState(game: SummaryState): SummaryDisplayState {
   };
 }
 
-export function useGameController() {
+export function useGameController(rewardedAdDriver: RewardedAdDriver = createUnavailableRewardedAdDriver()) {
   const [repository] = useState(() => new GameRepository(createBrowserStorageAdapter()));
   const [catalog] = useState(() => new QuestionCatalog());
   const [haptics] = useState(() => createHapticsAdapter(() => repository.getHapticsEnabled()));
+  const [rewardedAds] = useState(() => createRewardedAdAdapter(rewardedAdDriver));
   const [view, setView] = useState<AppView>(() => ({ screen: 'menu' }));
   const [stored, setStored] = useState(() => toControllerState(repository.load()));
   const [catalogState, setCatalogState] = useState<CatalogState>({ status: 'loading' });
@@ -203,7 +215,7 @@ export function useGameController() {
     }
 
     repository.recordAttempt(key);
-    repository.saveSession(started.state);
+    repository.beginSession(started.state);
     actedQuestion.current = null;
     lifelineQuestion.current = null;
     setRemainingSeconds(Math.ceil(started.state.durationMs / 1_000));
@@ -231,7 +243,7 @@ export function useGameController() {
 
   const leaveGame = useCallback(() => {
     startRequest.current += 1;
-    if (view.screen === 'question' || view.screen === 'feedback') repository.saveSession(view.game);
+    if (view.screen === 'question') repository.saveSession(view.game);
     catalog.releaseActiveDataset();
     setView({ screen: 'menu' });
     refreshStored();
@@ -243,10 +255,10 @@ export function useGameController() {
     if (actedQuestion.current === key || !beginAction()) return;
     actedQuestion.current = key;
     const next = submitAnswer(view.game, optionIndex, Date.now());
-    if (next.status === 'feedback') {
+    if (next.status === 'question' && next.answerResult !== null) {
       repository.saveSession(next);
-      setView({ screen: 'feedback', game: next });
-      if (next.outcome === 'correct') void haptics.correctAnswer();
+      setView({ screen: 'question', game: next });
+      if (next.answerResult.outcome === 'correct') void haptics.correctAnswer();
       else void haptics.incorrectAnswer();
       refreshStored();
     } else {
@@ -259,19 +271,56 @@ export function useGameController() {
     if (view.screen !== 'question') return;
     const key = `${view.game.questions[0]?.id ?? 'round'}:${view.game.questionIndex}:${view.game.questionStartedAt}`;
     if (lifelineQuestion.current === key || !beginAction()) return;
-    const next = activateFiftyFifty(view.game);
-    if (next.status === 'question' && next.fiftyFiftyUsed) {
+    const now = Date.now();
+    const next = activateFiftyFifty(view.game, now);
+    if (next.status === 'question' && next.fiftyFiftyUsed && next.answerResult === null) {
       lifelineQuestion.current = key;
       repository.saveSession(next);
-      setRemainingSeconds(Math.ceil(next.durationMs / 1_000));
+      setRemainingSeconds(Math.max(0, Math.ceil((next.deadline - now) / 1_000)));
       setView({ screen: 'question', game: next });
       refreshStored();
     } else endAction();
   }, [beginAction, endAction, refreshStored, repository, view]);
 
-  const nextAfterFeedback = useCallback(() => {
-    if (view.screen !== 'feedback' || !beginAction()) return;
-    const next = advanceAfterFeedback(view.game, Date.now());
+  const watchRewardedCredit = useCallback(() => {
+    if (view.screen !== 'question' || !beginAction()) return;
+    const requestId = createRewardedRequestId();
+    const paused = beginRewardedCreditRequest(view.game, requestId, Date.now());
+    if (paused === view.game) {
+      endAction();
+      return;
+    }
+    const attemptId = paused.attemptId;
+    repository.saveSession(paused);
+    setRemainingSeconds(Math.ceil((paused.pendingRewardedAd?.remainingMs ?? 0) / 1_000));
+    setView({ screen: 'question', game: paused });
+
+    const updatePausedSession = (phase: 'loading' | 'showing') => {
+      const current = repository.load().session;
+      if (current?.status !== 'question') return;
+      const updated = setRewardedCreditPhase(current, requestId, phase);
+      if (updated === current || !repository.saveSessionForAttempt(updated, attemptId)) return;
+      setView((activeView) => activeView.screen === 'question' && activeView.game.attemptId === attemptId
+        ? { screen: 'question', game: updated }
+        : activeView);
+    };
+
+    void rewardedAds.run(requestId, updatePausedSession).then((outcome) => {
+      const current = repository.load().session;
+      if (current?.status !== 'question') return;
+      const resolved = finishRewardedCreditRequest(current, requestId, outcome, Date.now());
+      if (resolved === current || !repository.saveSessionForAttempt(resolved, attemptId)) return;
+      setRemainingSeconds(Math.max(0, Math.ceil((resolved.deadline - Date.now()) / 1_000)));
+      setView((activeView) => activeView.screen === 'question' && activeView.game.attemptId === attemptId
+        ? { screen: 'question', game: resolved }
+        : activeView);
+      refreshStored();
+    }).finally(endAction);
+  }, [beginAction, endAction, refreshStored, repository, rewardedAds, view]);
+
+  const nextAfterAnswer = useCallback(() => {
+    if (view.screen !== 'question' || view.game.answerResult === null || !beginAction()) return;
+    const next = advanceAfterAnswer(view.game, Date.now());
     if (next.status === 'summary') {
       const question = next.questions[0];
       repository.recordLevelResult({
@@ -344,8 +393,16 @@ export function useGameController() {
   }, [view]);
 
   useEffect(() => {
+    if (view.screen !== 'question' || view.game.answerResult === null) return;
+    const timeoutId = window.setTimeout(nextAfterAnswer, ANSWER_RESULT_DURATION_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [nextAfterAnswer, view]);
+
+  useEffect(() => {
     if (view.screen !== 'question') return;
     const game = view.game;
+    if (game.pendingRewardedAd !== null) return;
+    if (game.answerResult !== null) return;
     const key = `${game.questions[0]?.id ?? 'round'}:${game.questionIndex}:${game.questionStartedAt}`;
     const reconcileClock = () => {
       const now = Date.now();
@@ -353,9 +410,9 @@ export function useGameController() {
       if (now < game.deadline || actedQuestion.current === key || !beginAction()) return;
       actedQuestion.current = key;
       const expired = expireQuestion(game, now);
-      if (expired.status === 'feedback') {
+      if (expired.status === 'question' && expired.answerResult !== null) {
         repository.saveSession(expired);
-        setView({ screen: 'feedback', game: expired });
+        setView({ screen: 'question', game: expired });
         void haptics.incorrectAnswer();
         refreshStored();
       } else endAction();
@@ -387,7 +444,8 @@ export function useGameController() {
     leaveGame,
     chooseAnswer,
     useLifeline,
-    nextAfterFeedback,
+    watchRewardedCredit,
+    nextAfterAnswer,
     openLeaderboard,
     openNoAds,
     openSettings,

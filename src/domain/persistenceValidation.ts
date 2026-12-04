@@ -1,4 +1,4 @@
-import type { GameState } from './gameTypes.ts';
+import type { GameState, QuestionState } from './gameTypes.ts';
 import { validateQuestionDataset } from './questionValidation.ts';
 import type { CanonicalLevelKey, Level } from './question.ts';
 import type { LeaderboardEntry } from './leaderboard.ts';
@@ -7,6 +7,7 @@ import type { ProgressEntry } from './progress.ts';
 import { createDefaultPersistedGameData, PERSISTED_STATE_VERSION } from './persistenceTypes.ts';
 import type { PersistedGameData } from './persistenceTypes.ts';
 import { LEVEL_PASS_THRESHOLD } from './scoring.ts';
+import { canonicalQuizKeyId, type FiftyFiftyBalanceRecord } from './fiftyFiftyBalances.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -22,6 +23,10 @@ function isCanonicalPath(value: Record<string, unknown>): boolean {
     isNonEmptyString(value.category_l3);
 }
 
+function isCanonicalQuizKey(value: unknown): value is CanonicalLevelKey {
+  return isRecord(value) && isCanonicalPath(value) && isLevel(value.level);
+}
+
 function isLevel(value: unknown): value is Level {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10;
 }
@@ -34,13 +39,18 @@ function isFiniteTimestamp(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
-function validSession(value: unknown): value is GameState {
-  if (!isRecord(value) || (value.status !== 'question' && value.status !== 'feedback')) return false;
+function validSession(value: unknown): value is QuestionState {
+  if (!isRecord(value) || value.status !== 'question') return false;
   if (!Array.isArray(value.questions) || value.questions.length !== 10) return false;
   const validatedQuestions = validateQuestionDataset(value.questions);
   if (validatedQuestions.status !== 'success' || !isLevel(value.level)) return false;
   const firstQuestion = validatedQuestions.questions[0];
   if (!firstQuestion || firstQuestion.level !== value.level) return false;
+  if (!isCanonicalQuizKey(value.quizKey) || value.quizKey.level !== value.level ||
+    value.quizKey.category_l1 !== firstQuestion.category_l1 ||
+    value.quizKey.category_l2 !== firstQuestion.category_l2 ||
+    value.quizKey.category_l3 !== firstQuestion.category_l3) return false;
+  if (!isNonEmptyString(value.attemptId) || !isNonNegativeInteger(value.fiftyFiftyCredits)) return false;
   if (!validatedQuestions.questions.every((question) =>
     question.level === value.level &&
     question.category_l1 === firstQuestion.category_l1 &&
@@ -50,7 +60,10 @@ function validSession(value: unknown): value is GameState {
   if (!isFiniteTimestamp(value.questionStartedAt) || !isFiniteTimestamp(value.deadline)) return false;
   if (value.deadline < value.questionStartedAt || !isFiniteTimestamp(value.durationMs) || value.durationMs <= 0) return false;
   if (!isNonNegativeInteger(value.score) || !isNonNegativeInteger(value.correctCount)) return false;
-  if (value.correctCount > value.questionIndex + (value.status === 'feedback' ? 1 : 0)) return false;
+  const answerResult = value.answerResult === undefined ? null : value.answerResult;
+  if (answerResult !== null && !isRecord(answerResult)) return false;
+  const answeredCorrectly = answerResult !== null && answerResult.outcome === 'correct';
+  if (value.correctCount > value.questionIndex + (answeredCorrectly ? 1 : 0)) return false;
   if (typeof value.fiftyFiftyUsed !== 'boolean' || !Array.isArray(value.eliminatedOptionIndexes)) return false;
   if (!value.eliminatedOptionIndexes.every((index) => Number.isInteger(index) && typeof index === 'number')) return false;
   if (value.eliminatedOptionIndexes.length > 2 || new Set(value.eliminatedOptionIndexes).size !== value.eliminatedOptionIndexes.length) return false;
@@ -59,21 +72,82 @@ function validSession(value: unknown): value is GameState {
   if (value.eliminatedOptionIndexes.length > 0 && !value.fiftyFiftyUsed) return false;
   if (!Array.isArray(value.completedLevels) || !value.completedLevels.every(isLevel)) return false;
 
-  if (value.status === 'feedback') {
-    const feedback = value as Record<string, unknown>;
-    if (!['correct', 'incorrect', 'timeout'].includes(String(feedback.outcome))) return false;
-    if (!isNonNegativeInteger(feedback.pointsEarned)) return false;
-    if (feedback.selectedOptionIndex !== null &&
-      (!Number.isInteger(feedback.selectedOptionIndex) || typeof feedback.selectedOptionIndex !== 'number' || feedback.selectedOptionIndex < 0 || feedback.selectedOptionIndex >= currentQuestion.options.length)) return false;
-    if (feedback.outcome === 'timeout' && (feedback.selectedOptionIndex !== null || feedback.pointsEarned !== 0)) return false;
-    if (feedback.outcome === 'incorrect' && (feedback.selectedOptionIndex === null || feedback.selectedOptionIndex === currentQuestion.correctIndex || feedback.pointsEarned !== 0)) return false;
-    if (feedback.outcome === 'correct' && (feedback.selectedOptionIndex !== currentQuestion.correctIndex || feedback.pointsEarned > value.score)) return false;
+  const pendingRewardedAd = value.pendingRewardedAd;
+  if (pendingRewardedAd !== null) {
+    if (!isRecord(pendingRewardedAd) || !isNonEmptyString(pendingRewardedAd.requestId) ||
+      (pendingRewardedAd.phase !== 'loading' && pendingRewardedAd.phase !== 'showing') ||
+      !isNonNegativeInteger(pendingRewardedAd.remainingMs) || pendingRewardedAd.remainingMs === 0 ||
+      pendingRewardedAd.remainingMs > value.durationMs ||
+      value.fiftyFiftyCredits !== 0 || answerResult !== null) return false;
+  }
+
+  if (answerResult !== null) {
+    if (!['correct', 'incorrect', 'timeout'].includes(String(answerResult.outcome))) return false;
+    if (!isNonNegativeInteger(answerResult.pointsEarned)) return false;
+    const selectedOptionIndex = answerResult.selectedOptionIndex;
+    if (selectedOptionIndex !== null &&
+      (typeof selectedOptionIndex !== 'number' || !Number.isInteger(selectedOptionIndex) || selectedOptionIndex < 0 || selectedOptionIndex >= currentQuestion.options.length)) return false;
+    if (answerResult.outcome === 'timeout' && (selectedOptionIndex !== null || answerResult.pointsEarned !== 0)) return false;
+    if (answerResult.outcome === 'incorrect' && (selectedOptionIndex === null || selectedOptionIndex === currentQuestion.correctIndex || answerResult.pointsEarned !== 0)) return false;
+    if (answerResult.outcome === 'correct' && (selectedOptionIndex !== currentQuestion.correctIndex || answerResult.pointsEarned > value.score)) return false;
   }
   return true;
 }
 
 function normalizeSession(value: unknown): GameState | null {
-  return value === null || !validSession(value) ? null : value;
+  if (value === null || !isRecord(value)) return null;
+  const legacyFeedback = value.status === 'feedback';
+  const sessionValue = legacyFeedback ? {
+    ...value,
+    status: 'question',
+    answerResult: {
+      outcome: value.outcome,
+      selectedOptionIndex: value.selectedOptionIndex,
+      pointsEarned: value.pointsEarned,
+    },
+  } : value;
+  if (sessionValue.status !== 'question' || !Array.isArray(sessionValue.questions)) return null;
+  const validatedQuestions = validateQuestionDataset(sessionValue.questions);
+  if (validatedQuestions.status !== 'success') return null;
+  const firstQuestion = validatedQuestions.questions[0];
+  if (!firstQuestion) return null;
+  const fallbackQuizKey: CanonicalLevelKey = {
+    category_l1: firstQuestion.category_l1,
+    category_l2: firstQuestion.category_l2,
+    category_l3: firstQuestion.category_l3,
+    level: firstQuestion.level,
+  };
+  const quizKey = sessionValue.quizKey === undefined ? fallbackQuizKey : sessionValue.quizKey;
+  const candidate = {
+    ...sessionValue,
+    quizKey,
+    attemptId: sessionValue.attemptId === undefined
+      ? `migrated-${canonicalQuizKeyId(fallbackQuizKey)}-${String(sessionValue.questionStartedAt)}-${String(sessionValue.deadline)}`
+      : sessionValue.attemptId,
+    fiftyFiftyCredits: sessionValue.fiftyFiftyCredits === undefined ? 1 : sessionValue.fiftyFiftyCredits,
+    pendingRewardedAd: sessionValue.pendingRewardedAd === undefined ? null : sessionValue.pendingRewardedAd,
+    answerResult: sessionValue.answerResult ?? null,
+  };
+  return validSession(candidate) ? candidate : null;
+}
+
+function normalizeFiftyFiftyBalances(value: unknown): FiftyFiftyBalanceRecord[] {
+  if (!Array.isArray(value)) return [];
+  const balances = new Map<string, FiftyFiftyBalanceRecord>();
+  for (const item of value) {
+    if (!isRecord(item) || !isCanonicalQuizKey(item.quizKey) || !isNonEmptyString(item.attemptId) ||
+      !isNonNegativeInteger(item.balance) || !isFiniteTimestamp(item.updatedAt)) continue;
+    const record: FiftyFiftyBalanceRecord = {
+      quizKey: { ...item.quizKey },
+      attemptId: item.attemptId,
+      balance: item.balance,
+      updatedAt: item.updatedAt,
+    };
+    const key = canonicalQuizKeyId(record.quizKey);
+    const previous = balances.get(key);
+    if (!previous || record.updatedAt > previous.updatedAt) balances.set(key, record);
+  }
+  return [...balances.values()].sort((left, right) => canonicalQuizKeyId(left.quizKey).localeCompare(canonicalQuizKeyId(right.quizKey)));
 }
 
 function normalizeProgress(value: unknown): ProgressEntry[] {
@@ -175,14 +249,20 @@ function migrateVersionOne(input: Record<string, unknown>): unknown {
   };
 }
 
+function migrateVersionTwo(input: Record<string, unknown>): unknown {
+  return { ...input, schemaVersion: PERSISTED_STATE_VERSION };
+}
+
 export function createValidatedGameData(input: unknown): PersistedGameData {
   const defaults = createDefaultPersistedGameData();
   if (!isRecord(input)) return defaults;
   if (input.schemaVersion === 1) return createValidatedGameData(migrateVersionOne(input));
+  if (input.schemaVersion === 2) return createValidatedGameData(migrateVersionTwo(input));
   if (input.schemaVersion !== PERSISTED_STATE_VERSION) return defaults;
   return {
     schemaVersion: PERSISTED_STATE_VERSION,
     session: normalizeSession(input.session),
+    fiftyFiftyBalances: normalizeFiftyFiftyBalances(input.fiftyFiftyBalances),
     progress: normalizeProgress(input.progress),
     leaderboard: normalizeLeaderboard(input.leaderboard),
     adsRemoved: typeof input.adsRemoved === 'boolean' ? input.adsRemoved : false,

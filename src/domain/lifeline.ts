@@ -1,7 +1,7 @@
 import type { QuestionState } from './gameTypes.ts';
 
 export function applyFiftyFifty(state: QuestionState): QuestionState {
-  if (state.fiftyFiftyUsed) return state;
+  if (state.fiftyFiftyUsed || state.answerResult !== null) return state;
   const question = state.questions[state.questionIndex];
   if (!question) return state;
 

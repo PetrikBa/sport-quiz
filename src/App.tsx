@@ -2,7 +2,6 @@ import { calculateProgressRank } from './domain/progress.ts';
 import type { Level } from './domain/question.ts';
 import { getCatalogQuiz, getCatalogTier } from './data/questionCatalog.ts';
 import { AppShell } from './components/AppShell.tsx';
-import { FeedbackScreen } from './components/FeedbackScreen.tsx';
 import { LeaderboardScreen } from './components/LeaderboardScreen.tsx';
 import { LevelsScreen } from './components/LevelsScreen.tsx';
 import { MenuScreen } from './components/MenuScreen.tsx';
@@ -67,8 +66,6 @@ function App() {
         onFiftyFifty={game.useLifeline}
         onLeave={home}
       />}
-
-      {game.view.screen === 'feedback' && <FeedbackScreen game={game.view.game} onNext={game.nextAfterFeedback} onLeave={home} />}
 
       {game.view.screen === 'summary' && (() => {
         const summary = game.view.game;

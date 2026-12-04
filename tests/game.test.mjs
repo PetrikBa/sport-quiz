@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activateFiftyFifty, advanceAfterFeedback, expireQuestion, startLevel, submitAnswer } from '../src/domain/game.ts';
+import {
+  activateFiftyFifty,
+  advanceAfterAnswer,
+  beginRewardedCreditRequest,
+  expireQuestion,
+  finishRewardedCreditRequest,
+  setRewardedCreditPhase,
+  startLevel,
+  submitAnswer,
+} from '../src/domain/game.ts';
 import { calculateRank, getNextLevel, isLevelUnlocked } from '../src/domain/scoring.ts';
 import { shuffleArray } from '../src/domain/shuffle.ts';
 import { getRemainingSeconds } from '../src/domain/timer.ts';
@@ -41,11 +50,22 @@ describe('level session state machine', () => {
     assert.equal(state.questions[0].correctIndex, 3);
     assert.equal(questions[0].correctIndex, 0);
 
-    const helped = activateFiftyFifty(state);
+    const helped = activateFiftyFifty(state, 2_000);
     assert.deepEqual(helped.eliminatedOptionIndexes, [0, 1]);
-    const feedback = submitAnswer(helped, 3, 2_000);
-    assert.equal(feedback.status, 'feedback');
-    if (feedback.status === 'feedback') assert.equal(feedback.outcome, 'correct');
+    assert.equal(helped.fiftyFiftyCredits, 0);
+    const answered = submitAnswer(helped, 3, 2_000);
+    assert.equal(answered.status, 'question');
+    if (answered.status === 'question') assert.equal(answered.answerResult?.outcome, 'correct');
+  });
+
+  it('starts each canonical quiz attempt with one isolated credit and a fresh attempt id', () => {
+    const first = start();
+    const replay = start();
+    assert.deepEqual(first.quizKey, {
+      category_l1: 'football', category_l2: 'europe', category_l3: 'current-league', level: 1,
+    });
+    assert.equal(first.fiftyFiftyCredits, 1);
+    assert.notEqual(first.attemptId, replay.attemptId);
   });
 
   it('preserves options and correctIndex when shuffleOptions is false', () => {
@@ -81,10 +101,10 @@ describe('level session state machine', () => {
   });
 
   it('locks a selected answer against double submission and advances once', () => {
-    const feedback = submitAnswer(start(), 0, 2_000);
-    assert.equal(feedback.status, 'feedback');
-    assert.equal(submitAnswer(feedback, 1, 2_000), feedback);
-    const next = advanceAfterFeedback(feedback, 3_000);
+    const answered = submitAnswer(start(), 0, 2_000);
+    assert.equal(answered.status, 'question');
+    assert.equal(submitAnswer(answered, 1, 2_000), answered);
+    const next = advanceAfterAnswer(answered, 3_000);
     assert.equal(next.status, 'question');
     if (next.status === 'question') {
       assert.equal(next.questionIndex, 1);
@@ -93,30 +113,71 @@ describe('level session state machine', () => {
     }
   });
 
-  it('converts an expired question to timeout feedback with no points', () => {
+  it('keeps timeout result in the question state with no points', () => {
     const timedOut = expireQuestion(start(), 21_000);
-    assert.equal(timedOut.status, 'feedback');
-    if (timedOut.status === 'feedback') {
-      assert.equal(timedOut.outcome, 'timeout');
-      assert.equal(timedOut.pointsEarned, 0);
-      assert.equal(timedOut.selectedOptionIndex, null);
+    assert.equal(timedOut.status, 'question');
+    if (timedOut.status === 'question') {
+      assert.equal(timedOut.answerResult?.outcome, 'timeout');
+      assert.equal(timedOut.answerResult?.pointsEarned, 0);
+      assert.equal(timedOut.answerResult?.selectedOptionIndex, null);
     }
   });
 
   it('applies the 50:50 lifeline once without changing the correct option', () => {
     const questionState = start();
-    const helped = activateFiftyFifty(questionState);
+    const helped = activateFiftyFifty(questionState, 2_000);
     assert.deepEqual(helped.eliminatedOptionIndexes, [1, 2]);
     assert.equal(helped.questions[0].correctIndex, 0);
-    assert.equal(activateFiftyFifty(helped), helped);
+    assert.equal(activateFiftyFifty(helped, 3_000), helped);
     assert.equal(submitAnswer(helped, 1, 2_000), helped);
+    assert.equal(helped.fiftyFiftyCredits, 0);
+  });
+
+  it('pauses the exact question time during rewarded loading and playback, and deduplicates completion', () => {
+    const initial = start();
+    const spent = activateFiftyFifty(initial, 2_000);
+    assert.equal(beginRewardedCreditRequest(initial, 'req-1', 2_000), initial);
+
+    const pending = beginRewardedCreditRequest(spent, 'req-1', 6_000);
+    assert.equal(pending.pendingRewardedAd?.remainingMs, 15_000);
+    assert.equal(pending.pendingRewardedAd?.phase, 'loading');
+    assert.equal(pending.deadline, spent.deadline);
+    assert.equal(submitAnswer(pending, 0, 90_000), pending);
+    assert.equal(expireQuestion(pending, 90_000), pending);
+
+    const showing = setRewardedCreditPhase(pending, 'req-1', 'showing');
+    const resumed = finishRewardedCreditRequest(showing, 'req-1', 'completed', 50_000);
+    assert.equal(resumed.pendingRewardedAd, null);
+    assert.equal(resumed.fiftyFiftyCredits, 1);
+    assert.equal(resumed.questionStartedAt, 50_000);
+    assert.equal(resumed.deadline, 65_000);
+    assert.equal(finishRewardedCreditRequest(resumed, 'req-1', 'completed', 60_000), resumed);
+
+    const answered = submitAnswer(resumed, 0, 51_000);
+    const nextQuestion = advanceAfterAnswer(answered, 52_000);
+    assert.equal(nextQuestion.status, 'question');
+    if (nextQuestion.status === 'question') {
+      assert.equal(nextQuestion.fiftyFiftyCredits, 1);
+      assert.equal(activateFiftyFifty(nextQuestion, 53_000).fiftyFiftyCredits, 0);
+    }
+  });
+
+  it('does not award a credit for a closed or failed rewarded request', () => {
+    const spent = activateFiftyFifty(start(), 2_000);
+    for (const outcome of ['closed', 'failed', 'interrupted']) {
+      const pending = beginRewardedCreditRequest(spent, `req-${outcome}`, 6_000);
+      const resumed = finishRewardedCreditRequest(pending, `req-${outcome}`, outcome, 40_000);
+      assert.equal(resumed.fiftyFiftyCredits, 0, outcome);
+      assert.equal(resumed.deadline, 55_000, outcome);
+      assert.equal(resumed.pendingRewardedAd, null, outcome);
+    }
   });
 
   it('summarizes pass status, rank, and next-level unlock after ten answers', () => {
     let state = start();
     for (let index = 0; index < 10; index += 1) {
       state = submitAnswer(state, index < 8 ? 0 : 1, state.deadline - 1_000);
-      state = advanceAfterFeedback(state, state.deadline);
+      state = advanceAfterAnswer(state, state.deadline);
     }
     assert.equal(state.status, 'summary');
     if (state.status === 'summary') {

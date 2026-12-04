@@ -10,6 +10,7 @@ interface QuestionScreenProps {
 
 export function QuestionScreen({ game, remainingSeconds, onAnswer, onFiftyFifty, onLeave }: QuestionScreenProps) {
   const question = game.questions[game.questionIndex];
+  const answerResult = game.answerResult;
   const progress = ((game.questionIndex + 1) / game.questions.length) * 100;
   const timerRatio = Math.min(1, remainingSeconds / (game.durationMs / 1_000));
   return (
@@ -32,8 +33,12 @@ export function QuestionScreen({ game, remainingSeconds, onAnswer, onFiftyFifty,
       <div className="answers-list">
         {question.options.map((option, index) => {
           const eliminated = game.eliminatedOptionIndexes.includes(index);
+          const selected = answerResult?.selectedOptionIndex === index;
+          const resultClass = answerResult && selected
+            ? answerResult.outcome === 'correct' ? 'answer-correct' : 'answer-wrong'
+            : '';
           return (
-            <button key={`${question.id}-${index}`} className={`answer-button ${eliminated ? 'answer-eliminated' : ''}`} disabled={eliminated} onClick={() => onAnswer(index)}>
+            <button key={`${question.id}-${index}`} className={`answer-button ${eliminated ? 'answer-eliminated' : ''} ${resultClass}`} disabled={eliminated || answerResult !== null} onClick={() => onAnswer(index)}>
               <span className="answer-letter">{String.fromCharCode(65 + index)}</span>
               <span>{option}</span>
               <span className="answer-arrow" aria-hidden="true">↗</span>
@@ -41,8 +46,12 @@ export function QuestionScreen({ game, remainingSeconds, onAnswer, onFiftyFifty,
           );
         })}
       </div>
+      {answerResult && <div className={`inline-answer-result inline-result-${answerResult.outcome}`} role="status" aria-live="polite">
+        <strong>{answerResult.outcome === 'correct' ? 'Correct!' : answerResult.outcome === 'timeout' ? "Time's up" : 'Incorrect'}</strong>
+        {answerResult.outcome === 'correct' && <span>+{answerResult.pointsEarned} points</span>}
+      </div>}
       <div className="lifeline-row">
-        <button className={`lifeline-button ${game.fiftyFiftyUsed ? 'lifeline-used' : ''}`} disabled={game.fiftyFiftyUsed} onClick={onFiftyFifty}>
+        <button className={`lifeline-button ${game.fiftyFiftyUsed || answerResult ? 'lifeline-used' : ''}`} disabled={game.fiftyFiftyUsed || answerResult !== null} onClick={onFiftyFifty}>
           <span className="lifeline-symbol">½</span>
           <span><strong>50 : 50</strong><small>{game.fiftyFiftyUsed ? 'Used for this question' : 'Eliminate 2 incorrect answers'}</small></span>
           <span className="lifeline-count">{game.fiftyFiftyUsed ? '0' : '1'}×</span>

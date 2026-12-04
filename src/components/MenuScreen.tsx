@@ -3,6 +3,43 @@ import type { ProgressEntry } from '../domain/progress.ts';
 import type { CategoryPath, Level } from '../domain/question.ts';
 import { buildMenuTierViewStates, SPORT_OPTIONS } from './menuCatalogState.ts';
 
+type SportId = (typeof SPORT_OPTIONS)[number]['id'];
+
+function SportIcon({ sport }: { sport: SportId }) {
+  return (
+    <span className={`sport-icon sport-icon-${sport}`} aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+        {sport === 'football' && <>
+          <circle cx="16" cy="16" r="12" />
+          <path d="m16 9 5 3.6-1.9 5.8h-6.2L11 12.6 16 9Z" />
+          <path d="m16 9 .1-5M11 12.6 6.3 10M12.9 18.4l-1.8 5.3M19.1 18.4l4.8 3.5M21 12.6l4.7-2.1" />
+        </>}
+        {sport === 'hockey' && <>
+          <path d="m10 5 12 17M10 5l-2 1.4 11 16.1" />
+          <path d="m18.8 21.2 4.7-3.1 2.2 3.3-4.7 3.1Z" />
+          <ellipse cx="15" cy="27" rx="7" ry="2.3" />
+          <path d="M8 27v1.5c0 1.3 14 1.3 14 0V27" />
+        </>}
+        {sport === 'tennis' && <>
+          <g transform="rotate(-30 11 11)">
+            <ellipse cx="11" cy="11" rx="6.4" ry="8.3" />
+            <g strokeWidth="1.1" opacity=".8">
+              <path d="M5.5 7.5h11M4.8 10.5h12.4M5.2 13.5h11.6M7.5 4.5v13M10.5 3v16M13.5 4.5v13" />
+            </g>
+          </g>
+          <path d="m15.4 17.4 8.1 10.2m-2.2-.2 2.7.4-.2-2.7" />
+          <circle className="tennis-ball-shape" cx="24.7" cy="6.1" r="3.4" fill="#d3f36b" />
+          <path className="tennis-ball-seam" d="M22.8 4.1c2 1 2.9 2.8 1.9 4.8" fill="none" stroke="#fff" strokeWidth="1.2" />
+        </>}
+        {sport === 'basketball' && <>
+          <circle cx="16" cy="16" r="12" />
+          <path d="M4.3 13.2c5.2 1.5 9.7 5.9 11.7 14.6M27.7 13.2C22.5 14.7 18 19.1 16 27.8M16 4v24M4 16h24" />
+        </>}
+      </svg>
+    </span>
+  );
+}
+
 interface MenuScreenProps {
   hasSession: boolean;
   completedQuizzes: number;
@@ -57,6 +94,7 @@ export function MenuScreen({
             aria-disabled={sport.disabled}
             disabled={sport.disabled}
           >
+            <SportIcon sport={sport.id} />
             <span>{sport.label}</span>
             {active ? <small>Active</small> : <small>Coming soon</small>}
           </button>

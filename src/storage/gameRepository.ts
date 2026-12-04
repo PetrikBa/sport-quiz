@@ -1,6 +1,8 @@
-import { expireQuestion } from '../domain/game.ts';
+import { expireQuestion, finishRewardedCreditRequest } from '../domain/game.ts';
 import type { GameState } from '../domain/gameTypes.ts';
 import type { CanonicalLevelKey } from '../domain/question.ts';
+import { canonicalQuizKeyId, mergeFiftyFiftyBalances, upsertFiftyFiftyBalance } from '../domain/fiftyFiftyBalances.ts';
+import type { FiftyFiftyBalanceRecord } from '../domain/fiftyFiftyBalances.ts';
 import type { LeaderboardEntry } from '../domain/leaderboard.ts';
 import { LEADERBOARD_LIMIT, sortLeaderboard } from '../domain/leaderboard.ts';
 import {
@@ -33,12 +35,45 @@ export class GameRepository {
       this.clearSession();
       return;
     }
-    this.update((data) => ({ ...data, session }));
+    const data = this.load();
+    if (data.session?.status === 'question' && session.status === 'question' &&
+      (data.session.attemptId !== session.attemptId || canonicalQuizKeyId(data.session.quizKey) !== canonicalQuizKeyId(session.quizKey))) return;
+    this.persistSession(data, session);
+  }
+
+  beginSession(session: Extract<GameState, { status: 'question' }>): void {
+    this.persistSession(this.load(), session);
+  }
+
+  saveSessionForAttempt(session: Extract<GameState, { status: 'question' }>, attemptId: string): boolean {
+    const data = this.load();
+    if (session.attemptId !== attemptId || data.session?.status !== 'question' ||
+      data.session.attemptId !== attemptId || canonicalQuizKeyId(data.session.quizKey) !== canonicalQuizKeyId(session.quizKey)) return false;
+    this.persistSession(data, session);
+    return true;
+  }
+
+  mergeFiftyFiftyBalanceRecords(remote: readonly FiftyFiftyBalanceRecord[]): void {
+    this.update((data) => {
+      let balances = mergeFiftyFiftyBalances(data.fiftyFiftyBalances, remote);
+      if (data.session?.status === 'question') {
+        balances = upsertFiftyFiftyBalance(balances, {
+          quizKey: data.session.quizKey,
+          attemptId: data.session.attemptId,
+          balance: data.session.fiftyFiftyCredits,
+          updatedAt: Date.now(),
+        });
+      }
+      return { ...data, fiftyFiftyBalances: balances };
+    });
   }
 
   loadSession(now: number): GameState | null {
     const session = this.load().session;
     if (!session) return null;
+    if (session.status === 'question' && session.pendingRewardedAd && Number.isFinite(now)) {
+      return finishRewardedCreditRequest(session, session.pendingRewardedAd.requestId, 'interrupted', now);
+    }
     if (session.status === 'question' && Number.isFinite(now) && now >= session.deadline) {
       return expireQuestion(session, now);
     }
@@ -87,7 +122,24 @@ export class GameRepository {
   }
 
   private update(updater: (data: PersistedGameData) => PersistedGameData): void {
-    const next = createValidatedGameData(updater(this.load()));
+    this.persist(updater(this.load()));
+  }
+
+  private persistSession(data: PersistedGameData, session: Extract<GameState, { status: 'question' }>): void {
+    this.persist({
+      ...data,
+      session,
+      fiftyFiftyBalances: upsertFiftyFiftyBalance(data.fiftyFiftyBalances, {
+        quizKey: session.quizKey,
+        attemptId: session.attemptId,
+        balance: session.fiftyFiftyCredits,
+        updatedAt: Date.now(),
+      }),
+    });
+  }
+
+  private persist(data: PersistedGameData): void {
+    const next = createValidatedGameData(data);
     this.storage.setItem(this.key, JSON.stringify(next));
   }
 }
