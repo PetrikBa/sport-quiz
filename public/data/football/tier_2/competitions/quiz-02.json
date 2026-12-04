@@ -1,0 +1,162 @@
+[
+  {
+    "id": "football-tier_2-quiz-2-001",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "In which year was the first edition of the South American champions? cup played?",
+    "options": [
+      "1955",
+      "1960",
+      "1965",
+      "1970"
+    ],
+    "correctIndex": 1,
+    "explanation": "The first edition was played in 1960. Source: https://cdn.conmebol.com/wp-content/uploads/documents/manual-de-broadcasting-2019-esp_1.pdf#page=11"
+  },
+  {
+    "id": "football-tier_2-quiz-2-002",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "What was the competition originally called?",
+    "options": [
+      "Copa Sudamericana",
+      "Copa de Campeones de Am?rica",
+      "Copa Intercontinental",
+      "Copa Am?rica de Clubes"
+    ],
+    "correctIndex": 1,
+    "explanation": "The first name was Copa de Campeones de Am?rica. Source: https://cdn.conmebol.com/wp-content/uploads/documents/manual-de-broadcasting-2019-esp_1.pdf#page=11"
+  },
+  {
+    "id": "football-tier_2-quiz-2-003",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "In which year did the tournament take the Libertadores name?",
+    "options": [
+      "1960",
+      "1963",
+      "1965",
+      "1971"
+    ],
+    "correctIndex": 2,
+    "explanation": "The Libertadores name was adopted in 1965. Source: https://cdn.conmebol.com/wp-content/uploads/documents/manual-de-broadcasting-2019-esp_1.pdf#page=11"
+  },
+  {
+    "id": "football-tier_2-quiz-2-004",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "Which clubs played the first match in the competition?",
+    "options": [
+      "Pe?arol and Jorge Wilstermann",
+      "Olimpia and Santos",
+      "Nacional and Boca Juniors",
+      "River Plate and Flamengo"
+    ],
+    "correctIndex": 0,
+    "explanation": "Pe?arol hosted Jorge Wilstermann in the first match. Source: https://gol.conmebol.com/libertadores/en/news/2026-conmebol-libertadores-final-will-be-played-montevideo"
+  },
+  {
+    "id": "football-tier_2-quiz-2-005",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "What was the score in the first CONMEBOL Libertadores match?",
+    "options": [
+      "3-0",
+      "5-2",
+      "7-1",
+      "8-0"
+    ],
+    "correctIndex": 2,
+    "explanation": "Pe?arol defeated Jorge Wilstermann 7-1 on 19 April 1960. Source: https://gol.conmebol.com/libertadores/en/news/2026-conmebol-libertadores-final-will-be-played-montevideo"
+  },
+  {
+    "id": "football-tier_2-quiz-2-006",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "Who scored four goals in that first match?",
+    "options": [
+      "Alberto Spencer",
+      "Carlos Borges",
+      "Juan Hohberg",
+      "Luis Cubilla"
+    ],
+    "correctIndex": 0,
+    "explanation": "Alberto Spencer scored four goals in the opening match. Source: https://gol.conmebol.com/libertadores/en/news/2026-conmebol-libertadores-final-will-be-played-montevideo"
+  },
+  {
+    "id": "football-tier_2-quiz-2-007",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "Which club became the first champion?",
+    "options": [
+      "Olimpia",
+      "Santos",
+      "Pe?arol",
+      "Independiente"
+    ],
+    "correctIndex": 2,
+    "explanation": "Pe?arol won the inaugural edition. Source: https://cdn.conmebol.com/wp-content/uploads/2020/10/LIBERTADORES-2020.pdf#page=20"
+  },
+  {
+    "id": "football-tier_2-quiz-2-008",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "Which club did Pe?arol defeat in the inaugural final?",
+    "options": [
+      "Olimpia",
+      "Jorge Wilstermann",
+      "Boca Juniors",
+      "River Plate"
+    ],
+    "correctIndex": 0,
+    "explanation": "Pe?arol defeated Paraguay?s Olimpia in the inaugural final. Source: https://cdn.conmebol.com/wp-content/uploads/2020/10/LIBERTADORES-2020.pdf#page=20"
+  },
+  {
+    "id": "football-tier_2-quiz-2-009",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "At which stadium was the first leg of the inaugural final played?",
+    "options": [
+      "Maracan?",
+      "Estadio Centenario",
+      "La Bombonera",
+      "Estadio Nacional"
+    ],
+    "correctIndex": 1,
+    "explanation": "The first leg was played at Montevideo?s Estadio Centenario. Source: https://gol.conmebol.com/libertadores/en/news/2026-conmebol-libertadores-final-will-be-played-montevideo"
+  },
+  {
+    "id": "football-tier_2-quiz-2-010",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 2,
+    "question": "What did the name Libertadores honor?",
+    "options": [
+      "South American independence leaders",
+      "The first tournament referee",
+      "A former CONMEBOL president",
+      "The host stadium"
+    ],
+    "correctIndex": 0,
+    "explanation": "The name honors leaders of South American independence. Source: https://cdn.conmebol.com/wp-content/uploads/documents/manual-de-broadcasting-2019-esp_1.pdf#page=11"
+  }
+]

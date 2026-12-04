@@ -115,12 +115,12 @@ describe('level session state machine', () => {
   it('summarizes pass status, rank, and next-level unlock after ten answers', () => {
     let state = start();
     for (let index = 0; index < 10; index += 1) {
-      state = submitAnswer(state, index < 7 ? 0 : 1, state.deadline - 1_000);
+      state = submitAnswer(state, index < 8 ? 0 : 1, state.deadline - 1_000);
       state = advanceAfterFeedback(state, state.deadline);
     }
     assert.equal(state.status, 'summary');
     if (state.status === 'summary') {
-      assert.equal(state.correctCount, 7);
+      assert.equal(state.correctCount, 8);
       assert.equal(state.passed, true);
       assert.equal(state.nextLevelUnlocked, true);
       assert.equal(state.rank, 2);

@@ -16,7 +16,7 @@ export function QuestionScreen({ game, remainingSeconds, onAnswer, onFiftyFifty,
     <div className="screen-stack game-stack">
       <div className="game-topline">
         <button className="icon-button" onClick={onLeave} aria-label="Save and leave game">×</button>
-        <span className="game-overline">LEVEL {game.level}</span>
+        <span className="game-overline">QUIZ {game.level}</span>
         <span className="question-counter">{game.questionIndex + 1}<i>/</i>10</span>
       </div>
       <div className="question-progress"><span style={{ width: `${progress}%` }} /></div>

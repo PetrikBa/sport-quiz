@@ -6,6 +6,7 @@ import { sortLeaderboard } from './leaderboard.ts';
 import type { ProgressEntry } from './progress.ts';
 import { createDefaultPersistedGameData, PERSISTED_STATE_VERSION } from './persistenceTypes.ts';
 import type { PersistedGameData } from './persistenceTypes.ts';
+import { LEVEL_PASS_THRESHOLD } from './scoring.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -83,7 +84,7 @@ function normalizeProgress(value: unknown): ProgressEntry[] {
     if (!isRecord(item) || !isCanonicalPath(item) || !isLevel(item.level)) continue;
     if (typeof item.completed !== 'boolean' || !isNonNegativeInteger(item.bestScore) ||
       !isNonNegativeInteger(item.bestCorrectCount) || item.bestCorrectCount > 10 || !isNonNegativeInteger(item.attempts)) continue;
-    if (item.completed !== (item.bestCorrectCount >= 7)) continue;
+    const completed = item.bestCorrectCount >= LEVEL_PASS_THRESHOLD;
     const key = JSON.stringify([item.category_l1, item.category_l2, item.category_l3, item.level]);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -92,7 +93,7 @@ function normalizeProgress(value: unknown): ProgressEntry[] {
       category_l2: item.category_l2 as string,
       category_l3: item.category_l3 as string,
       level: item.level,
-      completed: item.completed,
+      completed,
       bestScore: item.bestScore,
       bestCorrectCount: item.bestCorrectCount,
       attempts: item.attempts,

@@ -75,6 +75,34 @@ h2 { margin: 4px 0 0; color: var(--ink); font-size: 22px; font-weight: 780; lett
 .secondary-icon { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 31px; border-radius: 10px; font-size: 17px; }.trophy-icon { background: #fff5dc; color: #b88831; }.no-ads-icon { background: #eaf3dc; color: #56804b; }
 .offline-note { display: flex; justify-content: center; gap: 7px; margin: -4px 0 1px; color: #9ba299; font-size: 9px; }.offline-note span { color: #7ba83c; font-size: 8px; }
 .menu-progress-card { min-height: 62px; display: flex; align-items: center; gap: 11px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 13px; background: #fff; }.menu-progress-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: #eff4e8; color: #698d45; font-size: 18px; }.menu-progress-card > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 3px; }.menu-progress-card small { color: #8d968b; font-size: 8px; font-weight: 800; letter-spacing: .12em; }.menu-progress-card strong { color: #344435; font-size: 17px; }.menu-progress-card strong i { color: #9ba399; font-size: 10px; font-style: normal; font-weight: 550; }.menu-progress-copy { color: #939b90; font-size: 9px; line-height: 1.4; text-align: right; }
+.sport-switcher { display: flex; gap: 8px; overflow-x: auto; margin: -12px 0 0; padding: 2px 1px 5px; scrollbar-width: none; }
+.sport-switcher::-webkit-scrollbar { display: none; }
+.sport-tab { min-height: 52px; flex: 0 0 auto; display: flex; align-items: center; gap: 9px; border: 1px solid #e1e6dc; border-radius: 13px; padding: 0 12px; background: #fff; color: #4d5a4e; font: inherit; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.sport-tab small { border-radius: 999px; padding: 4px 6px; background: #edf2e8; color: #628047; font-size: 8px; font-weight: 750; }
+.sport-tab-active { border-color: #cbdcad; background: #f6faee; color: #315534; box-shadow: inset 0 0 0 1px #e3edcf; }
+.sport-tab-soon { border-color: #e5e7e2; background: #f0f1ed; color: #939a91; opacity: .76; cursor: not-allowed; }
+.sport-tab-soon small { background: #e5e7e2; color: #81877e; }
+.tier-catalog { display: flex; flex-direction: column; gap: 12px; }
+.tier-panel { border: 1px solid #e4e8df; border-radius: 16px; padding: 13px; background: #fff; }
+.tier-panel-locked { background: #fbfbf9; }
+.tier-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.tier-panel-heading h3 { margin: 3px 0 0; color: #27382b; font-size: 15px; font-weight: 780; letter-spacing: -.025em; }
+.tier-state { flex: 0 0 auto; border-radius: 999px; padding: 5px 8px; font-size: 8px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.tier-state-open { background: #eaf3dc; color: #52763b; }
+.tier-state-locked { background: #eeefec; color: #858b82; }
+.tier-progress-copy { margin-bottom: 10px; color: #8b9389; font-size: 9px; line-height: 1.5; }
+.tier-progress-copy strong { color: #526c43; font-size: 10px; }
+.tier-quiz-grid { gap: 7px; }
+.tier-quiz-card { min-height: 100px; padding: 10px; }
+.tier-quiz-card:disabled { cursor: not-allowed; }
+.quiz-state-label { position: absolute; top: 11px; right: 9px; max-width: 78px; overflow: hidden; border-radius: 999px; padding: 4px 6px; background: #eeefec; color: #858b82; font-size: 7px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.quiz-state-open { background: #eaf3dc; color: #52763b; }
+.quiz-state-complete { background: #eaf3dc; color: #52763b; }
+.quiz-state-soon { background: #f1f1ee; color: #858b82; }
+.quiz-best-score { color: #71904e; font-size: 8px; font-weight: 750; }
+.tier-quiz-card .level-number { font-size: 23px; }
+.tier-quiz-card .level-label { margin-top: 3px; }
+.tier-quiz-card .level-detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .category-selector { display: flex; margin: -4px 0 10px; }.category-pill { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid #d5e4bd; border-radius: 12px; padding: 0 12px; background: #f5faed; color: #405c34; font-size: 11px; font-weight: 750; }.category-pill > span { font-size: 16px; }.category-pill i { color: #739c4a; font-size: 11px; font-style: normal; }
 
 .back-link { min-height: 44px; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 0 4px; background: transparent; color: #667266; font-size: 12px; font-weight: 650; cursor: pointer; }

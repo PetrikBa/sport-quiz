@@ -1,0 +1,162 @@
+[
+  {
+    "id": "football-tier_1-quiz-2-001",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "Which country hosted the first FIFA World Cup in 1930?",
+    "options": [
+      "Italy",
+      "Uruguay",
+      "Brazil",
+      "France"
+    ],
+    "correctIndex": 1,
+    "explanation": "The inaugural tournament was held in Uruguay in 1930. Source: https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-002",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "Which country won the first FIFA World Cup?",
+    "options": [
+      "Argentina",
+      "Italy",
+      "Uruguay",
+      "Brazil"
+    ],
+    "correctIndex": 2,
+    "explanation": "Uruguay won the inaugural tournament. Source: https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-003",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "Which team finished runner-up in the 1930 World Cup?",
+    "options": [
+      "Argentina",
+      "Brazil",
+      "Italy",
+      "Spain"
+    ],
+    "correctIndex": 0,
+    "explanation": "Argentina finished second to hosts Uruguay. Source: https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-004",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "What was the score in the 1930 World Cup final?",
+    "options": [
+      "2-0",
+      "3-1",
+      "4-2",
+      "5-1"
+    ],
+    "correctIndex": 2,
+    "explanation": "Uruguay beat Argentina 4-2 in the final. Source: https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-005",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "Which nation first retained the men?s FIFA World Cup?",
+    "options": [
+      "Brazil",
+      "Italy",
+      "Germany",
+      "Uruguay"
+    ],
+    "correctIndex": 1,
+    "explanation": "Italy won in 1934 and retained the title in 1938. Source: https://www.fifa.com/en/de/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-006",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "In which two editions did Italy win back-to-back World Cups?",
+    "options": [
+      "1928 and 1932",
+      "1930 and 1934",
+      "1934 and 1938",
+      "1938 and 1950"
+    ],
+    "correctIndex": 2,
+    "explanation": "Italy won the 1934 and 1938 editions. Source: https://www.fifa.com/en/de/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-007",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "In which country did Brazil win its first men?s World Cup in 1958?",
+    "options": [
+      "Chile",
+      "Sweden",
+      "Mexico",
+      "England"
+    ],
+    "correctIndex": 1,
+    "explanation": "Brazil won its first title at Sweden 1958. Source: https://www.fifa.com/en/de/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-008",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "Which nation did Brazil defeat in the 1958 World Cup final?",
+    "options": [
+      "West Germany",
+      "Hungary",
+      "Sweden",
+      "France"
+    ],
+    "correctIndex": 2,
+    "explanation": "Brazil beat hosts Sweden in the 1958 final. Source: https://www.fifa.com/en/de/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina"
+  },
+  {
+    "id": "football-tier_1-quiz-2-009",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "Which country won the 2014 FIFA World Cup?",
+    "options": [
+      "Argentina",
+      "Germany",
+      "Brazil",
+      "Netherlands"
+    ],
+    "correctIndex": 1,
+    "explanation": "Germany won the 2014 tournament. Source: https://www.fifa.com/en/tournaments/mens/worldcup/2014brazil"
+  },
+  {
+    "id": "football-tier_1-quiz-2-010",
+    "category_l1": "football",
+    "category_l2": "tier_1",
+    "category_l3": "general",
+    "level": 2,
+    "question": "How many men?s FIFA World Cup titles has Brazil won?",
+    "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "correctIndex": 2,
+    "explanation": "Brazil has a record five men?s World Cup titles. Source: https://inside.fifa.com/tournaments/mens/worldcup/2018russia/news/friday-march-23-83-days-to-go-2934053"
+  }
+]

@@ -1,11 +1,13 @@
 import { validateAndFilterQuestions } from '../domain/questionValidation.ts';
+import type { TierProgressRule } from '../domain/progress.ts';
 import type { CanonicalLevelKey, CategoryPath, Level, Question } from '../domain/question.ts';
 
-export type CatalogLevelStatus = 'available' | 'coming-soon';
+export type CatalogQuizStatus = 'available' | 'coming-soon';
 export type CatalogSource = 'bundled' | 'remote-cache';
 
-export interface CatalogLevelEntry {
-  status: CatalogLevelStatus;
+export interface CatalogQuizEntry {
+  title: string;
+  status: CatalogQuizStatus;
   source: CatalogSource;
   offlineAvailable: boolean;
   url?: string;
@@ -14,21 +16,11 @@ export interface CatalogLevelEntry {
   updatedAt?: string;
 }
 
-export interface CatalogBranch extends CategoryPath {
+export interface CatalogTier extends TierProgressRule {
+  title: string;
   version: string | number;
   updatedAt: string;
-  levels: Record<Level, CatalogLevelEntry>;
-}
-
-export interface PopularItem extends CanonicalLevelKey {
-  order: number;
-}
-
-export interface PopularView {
-  placement: 'L1' | 'L2' | 'L3';
-  selectionPath: string[];
-  title: string;
-  items: PopularItem[];
+  quizzes: Record<Level, CatalogQuizEntry>;
 }
 
 export interface QuestionCatalogManifest {
@@ -36,8 +28,7 @@ export interface QuestionCatalogManifest {
   version: string | number;
   updatedAt: string;
   remotePathTemplate: string;
-  branches: CatalogBranch[];
-  popularViews: PopularView[];
+  tiers: CatalogTier[];
 }
 
 export interface QuestionCatalogCache {
@@ -54,9 +45,9 @@ export type ManifestLoadResult =
   | { status: 'success'; manifest: QuestionCatalogManifest; source: 'network' | 'cache' }
   | { status: 'error'; reason: string };
 
-const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const MANIFEST_CACHE_KEY = 'sport-quiz:content-manifest:v1';
-const LEVEL_CACHE_PREFIX = 'sport-quiz:content-level:v1:';
+const QUIZZES: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const MANIFEST_CACHE_KEY = 'sport-quiz:content-manifest:v2';
+const QUIZ_CACHE_PREFIX = 'sport-quiz:content-quiz:v2:';
 const MEMORY_CACHE = new Map<string, string>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -75,10 +66,6 @@ function isTimestamp(value: unknown): value is string {
   return isNonEmptyString(value) && Number.isFinite(Date.parse(value));
 }
 
-function isLevel(value: unknown): value is Level {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10;
-}
-
 function hasCanonicalPath(value: Record<string, unknown>): value is Record<string, unknown> & {
   category_l1: string;
   category_l2: string;
@@ -87,12 +74,14 @@ function hasCanonicalPath(value: Record<string, unknown>): value is Record<strin
   return isNonEmptyString(value.category_l1) && isNonEmptyString(value.category_l2) && isNonEmptyString(value.category_l3);
 }
 
-function validateLevelEntry(value: unknown): value is CatalogLevelEntry {
-  if (!isRecord(value) || (value.status !== 'available' && value.status !== 'coming-soon')) return false;
+function validateQuizEntry(value: unknown): value is CatalogQuizEntry {
+  if (!isRecord(value) || !isNonEmptyString(value.title) ||
+    (value.status !== 'available' && value.status !== 'coming-soon')) return false;
   if (value.source !== 'bundled' && value.source !== 'remote-cache') return false;
-  if (typeof value.offlineAvailable !== 'boolean' || typeof value.questionCount !== 'number' || !Number.isInteger(value.questionCount) || value.questionCount < 0) return false;
+  if (typeof value.offlineAvailable !== 'boolean' || typeof value.questionCount !== 'number' ||
+    !Number.isInteger(value.questionCount) || value.questionCount < 0) return false;
   if (value.status === 'coming-soon') return value.questionCount === 0;
-  if (value.questionCount < 10) return false;
+  if (value.questionCount !== 10) return false;
   if (value.source === 'bundled' && !isNonEmptyString(value.url)) return false;
   if (value.source === 'remote-cache' && (!isVersion(value.version) || !isTimestamp(value.updatedAt))) return false;
   if (value.version !== undefined && !isVersion(value.version)) return false;
@@ -103,35 +92,31 @@ function validateLevelEntry(value: unknown): value is CatalogLevelEntry {
 export function validateQuestionCatalogManifest(value: unknown): value is QuestionCatalogManifest {
   if (!isRecord(value) || !Number.isInteger(value.manifestVersion) || Number(value.manifestVersion) < 1 ||
     !isVersion(value.version) || !isTimestamp(value.updatedAt) || !isNonEmptyString(value.remotePathTemplate) ||
-    !Array.isArray(value.branches) || !Array.isArray(value.popularViews)) return false;
+    !Array.isArray(value.tiers) || value.tiers.length === 0) return false;
 
-  const branches = new Map<string, CatalogBranch>();
-  for (const candidate of value.branches) {
-    if (!isRecord(candidate) || !hasCanonicalPath(candidate) || !isVersion(candidate.version) ||
-      !isTimestamp(candidate.updatedAt) || !isRecord(candidate.levels)) return false;
-    const levels = candidate.levels;
-    if (!LEVELS.every((level) => validateLevelEntry(levels[String(level)]))) return false;
-    const key = pathKey(candidate as unknown as CategoryPath);
-    if (branches.has(key)) return false;
-    branches.set(key, candidate as unknown as CatalogBranch);
+  const tiers = new Map<string, CatalogTier>();
+  for (const candidate of value.tiers) {
+    if (!isRecord(candidate) || !hasCanonicalPath(candidate) || !isNonEmptyString(candidate.tierId) ||
+      !isNonEmptyString(candidate.title) || candidate.category_l2 !== candidate.tierId ||
+      typeof candidate.order !== 'number' || !Number.isInteger(candidate.order) || candidate.order < 1 ||
+      typeof candidate.minCompletedQuizzes !== 'number' || !Number.isInteger(candidate.minCompletedQuizzes) || candidate.minCompletedQuizzes < 0 ||
+      (candidate.unlockAfterTier !== undefined && !isNonEmptyString(candidate.unlockAfterTier)) ||
+      !isVersion(candidate.version) || !isTimestamp(candidate.updatedAt) || !isRecord(candidate.quizzes)) return false;
+    if (candidate.tierId !== `tier_${candidate.order}`) return false;
+    const quizzes = candidate.quizzes as Record<string, unknown>;
+    if (!QUIZZES.every((quiz) => validateQuizEntry(quizzes[String(quiz)]))) return false;
+    const tierKey = JSON.stringify([candidate.category_l1, candidate.tierId]);
+    if (tiers.has(tierKey)) return false;
+    if (candidate.order === 1 && (candidate.unlockAfterTier !== undefined || candidate.minCompletedQuizzes !== 0)) return false;
+    if (candidate.order > 1 && candidate.unlockAfterTier === undefined) return false;
+    if (candidate.unlockAfterTier !== undefined && Number(candidate.minCompletedQuizzes) < 1) return false;
+    tiers.set(tierKey, candidate as unknown as CatalogTier);
   }
 
-  for (const candidate of value.popularViews) {
-    if (!isRecord(candidate) || !['L1', 'L2', 'L3'].includes(String(candidate.placement)) ||
-      !Array.isArray(candidate.selectionPath) || !candidate.selectionPath.every(isNonEmptyString) ||
-      !isNonEmptyString(candidate.title) || !Array.isArray(candidate.items)) return false;
-    const selectionPath = candidate.selectionPath as string[];
-    if ((candidate.placement === 'L1' && (selectionPath.length !== 1 || selectionPath[0] !== 'popular')) ||
-      (candidate.placement === 'L2' && (selectionPath.length !== 2 || selectionPath[1] !== 'popular')) ||
-      (candidate.placement === 'L3' && (selectionPath.length !== 3 || selectionPath[2] !== 'popular'))) return false;
-    for (const item of candidate.items) {
-      if (!isRecord(item) || !hasCanonicalPath(item) || !isLevel(item.level) ||
-        !Number.isInteger(item.order) || Number(item.order) < 1) return false;
-      const branch = branches.get(pathKey(item as unknown as CategoryPath));
-      if (!branch || branch.levels[item.level].status !== 'available') return false;
-      if (candidate.placement === 'L2' && item.category_l1 !== selectionPath[0]) return false;
-      if (candidate.placement === 'L3' && (item.category_l1 !== selectionPath[0] || item.category_l2 !== selectionPath[1])) return false;
-    }
+  for (const tier of tiers.values()) {
+    if (tier.unlockAfterTier === undefined) continue;
+    const previous = tiers.get(JSON.stringify([tier.category_l1, tier.unlockAfterTier]));
+    if (!previous || previous.order >= tier.order) return false;
   }
   return true;
 }
@@ -140,31 +125,28 @@ export function pathKey(path: CategoryPath): string {
   return JSON.stringify([path.category_l1, path.category_l2, path.category_l3]);
 }
 
-export function levelCacheKey(key: CanonicalLevelKey, version: string | number, updatedAt: string): string {
-  return `${LEVEL_CACHE_PREFIX}${encodeURIComponent(JSON.stringify([key.category_l1, key.category_l2, key.category_l3, key.level, version, updatedAt]))}`;
+export function quizCacheKey(key: CanonicalLevelKey, version: string | number, updatedAt: string): string {
+  return `${QUIZ_CACHE_PREFIX}${encodeURIComponent(JSON.stringify([key.category_l1, key.category_l2, key.category_l3, key.level, version, updatedAt]))}`;
 }
 
-export function getCatalogBranch(manifest: QuestionCatalogManifest, path: CategoryPath): CatalogBranch | undefined {
-  return manifest.branches.find((branch) => pathKey(branch) === pathKey(path));
+export function getCatalogTier(manifest: QuestionCatalogManifest, path: CategoryPath): CatalogTier | undefined {
+  return manifest.tiers.find((tier) => pathKey(tier) === pathKey(path));
 }
 
-export function getCatalogLevel(manifest: QuestionCatalogManifest, key: CanonicalLevelKey): CatalogLevelEntry | undefined {
-  return getCatalogBranch(manifest, key)?.levels[key.level];
+export function getCatalogQuiz(manifest: QuestionCatalogManifest, key: CanonicalLevelKey): CatalogQuizEntry | undefined {
+  return getCatalogTier(manifest, key)?.quizzes[key.level];
 }
 
-export function getPopularViews(manifest: QuestionCatalogManifest, placement?: PopularView['placement']): PopularView[] {
-  return manifest.popularViews
-    .filter((view) => placement === undefined || view.placement === placement)
-    .map((view) => ({ ...view, items: [...view.items].sort((left, right) => left.order - right.order) }));
-}
-
-export function resolvePopularItem(item: PopularItem): CanonicalLevelKey {
-  return {
-    category_l1: item.category_l1,
-    category_l2: item.category_l2,
-    category_l3: item.category_l3,
-    level: item.level,
-  };
+export function getTierProgressRules(manifest: QuestionCatalogManifest): TierProgressRule[] {
+  return manifest.tiers.map((tier) => ({
+    tierId: tier.tierId,
+    category_l1: tier.category_l1,
+    category_l2: tier.category_l2,
+    category_l3: tier.category_l3,
+    order: tier.order,
+    unlockAfterTier: tier.unlockAfterTier,
+    minCompletedQuizzes: tier.minCompletedQuizzes,
+  }));
 }
 
 function defaultCache(): QuestionCatalogCache {
@@ -252,30 +234,26 @@ export class QuestionCatalog {
     const generation = this.loadGeneration;
     const manifest = this.manifestValue;
     if (!manifest) return { status: 'error', reason: 'Content manifest is not available.', available: 0 };
-    const branch = getCatalogBranch(manifest, key);
-    const entry = getCatalogLevel(manifest, key);
-    if (!branch || !entry) return { status: 'error', reason: 'This level is not listed in the content manifest.', available: 0 };
+    const tier = getCatalogTier(manifest, key);
+    const entry = getCatalogQuiz(manifest, key);
+    if (!tier || !entry) return { status: 'error', reason: 'This quiz is not listed in the content manifest.', available: 0 };
     if (entry.status === 'coming-soon') return { status: 'coming-soon', available: 0 };
 
-    const version = entry.version ?? branch.version;
-    const updatedAt = entry.updatedAt ?? branch.updatedAt;
-    const cacheKey = levelCacheKey(key, version, updatedAt);
+    const version = entry.version ?? tier.version;
+    const updatedAt = entry.updatedAt ?? tier.updatedAt;
+    const cacheKey = quizCacheKey(key, version, updatedAt);
     const cached = this.readCachedDataset(cacheKey, key);
     const urls = this.datasetUrls(manifest, entry, key);
-    const orderedUrls = urls;
+    if (entry.source === 'remote-cache' && cached) return this.activate(cached, 'cache', generation);
 
-    if (entry.source === 'remote-cache' && cached) {
-      return this.activate(cached, 'cache', generation);
-    }
-
-    let lastError = 'Unable to load this level.';
-    for (const url of orderedUrls) {
+    let lastError = 'Unable to load this quiz.';
+    for (const url of urls) {
       try {
         const raw = await this.fetchJson(url);
         const questions = this.validateDataset(raw, key);
         if (questions === null) throw new Error('Question dataset validation failed.');
         this.cache.set(cacheKey, JSON.stringify(raw));
-        return this.activate(questions, url === entry.url ? 'bundled' : 'remote', generation);
+        return this.activate(questions, entry.url && url === this.url(entry.url) ? 'bundled' : 'remote', generation);
       } catch (error) {
         lastError = error instanceof Error ? error.message : lastError;
       }
@@ -307,25 +285,16 @@ export class QuestionCatalog {
     return { status: 'success', questions, source };
   }
 
-  private datasetUrls(
-    manifest: QuestionCatalogManifest,
-    entry: CatalogLevelEntry,
-    key: CanonicalLevelKey,
-  ): string[] {
-    const urls: string[] = [];
+  private datasetUrls(manifest: QuestionCatalogManifest, entry: CatalogQuizEntry, key: CanonicalLevelKey): string[] {
     const template = manifest.remotePathTemplate
       .replaceAll('{category_l1}', encodeURIComponent(key.category_l1))
       .replaceAll('{category_l2}', encodeURIComponent(key.category_l2))
       .replaceAll('{category_l3}', encodeURIComponent(key.category_l3))
       .replaceAll('{level}', String(key.level));
     const remoteUrl = this.url(template);
-    if (entry.source === 'bundled') {
-      if (entry.url) urls.push(this.url(entry.url));
-      urls.push(remoteUrl);
-    } else {
-      urls.push(remoteUrl);
-      if (entry.url) urls.push(this.url(entry.url));
-    }
+    const urls = entry.source === 'bundled'
+      ? [entry.url ? this.url(entry.url) : remoteUrl, remoteUrl]
+      : [remoteUrl, ...(entry.url ? [this.url(entry.url)] : [])];
     return [...new Set(urls)];
   }
 

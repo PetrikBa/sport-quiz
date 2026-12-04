@@ -1,12 +1,11 @@
 import { expireQuestion } from '../domain/game.ts';
 import type { GameState } from '../domain/gameTypes.ts';
-import type { CanonicalLevelKey, CategoryPath } from '../domain/question.ts';
+import type { CanonicalLevelKey } from '../domain/question.ts';
 import type { LeaderboardEntry } from '../domain/leaderboard.ts';
 import { LEADERBOARD_LIMIT, sortLeaderboard } from '../domain/leaderboard.ts';
 import {
   applyLevelResult,
   calculateProgressRank,
-  getUnlockedLevels,
   incrementAttempt,
 } from '../domain/progress.ts';
 import type { LevelResultRecord } from '../domain/progress.ts';
@@ -85,10 +84,6 @@ export class GameRepository {
 
   getRank(): number {
     return calculateProgressRank(this.load().progress);
-  }
-
-  getUnlockedLevels(path: CategoryPath) {
-    return getUnlockedLevels(path, this.load().progress);
   }
 
   private update(updater: (data: PersistedGameData) => PersistedGameData): void {

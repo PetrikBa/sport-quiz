@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getCatalogLevel, QuestionCatalog } from '../data/questionCatalog.ts';
+import { getCatalogTier, getTierProgressRules, QuestionCatalog } from '../data/questionCatalog.ts';
 import type { ManifestLoadResult, QuestionCatalogManifest } from '../data/questionCatalog.ts';
 import { advanceAfterFeedback, activateFiftyFifty, expireQuestion, startLevel, submitAnswer } from '../domain/game.ts';
 import type { FeedbackState, GameState, QuestionState, SummaryDisplayState, SummaryState } from '../domain/gameTypes.ts';
 import type { CanonicalLevelKey, CategoryPath, Level } from '../domain/question.ts';
 import type { PersistedGameData } from '../domain/persistenceTypes.ts';
+import { getUnlockedQuizzes } from '../domain/progress.ts';
 import { createBrowserStorageAdapter } from '../storage/storageAdapter.ts';
 import { GameRepository } from '../storage/gameRepository.ts';
 import { createHapticsAdapter } from '../services/haptics.ts';
@@ -18,7 +19,7 @@ interface LoadingView { screen: 'loading'; returnTo: LevelsView; message: string
 interface EmptyView {
   screen: 'empty';
   key: CanonicalLevelKey;
-  status: 'coming-soon' | 'error';
+  status: 'coming-soon' | 'locked' | 'error';
   message: string;
   returnTo: LevelsView;
 }
@@ -151,6 +152,26 @@ export function useGameController() {
     startRequest.current = requestId;
     const key: CanonicalLevelKey = { ...path, level };
     const levelsView: LevelsView = { screen: 'levels', path: { ...path } };
+    const manifest = catalogState.status === 'ready' ? catalogState.manifest : null;
+    const tier = manifest ? getCatalogTier(manifest, path) : undefined;
+    const tierRules = manifest ? getTierProgressRules(manifest) : [];
+    const tierRule = tierRules.find((candidate) => candidate.tierId === tier?.tierId && candidate.category_l1 === path.category_l1);
+    const progress = repository.load().progress;
+    const availableQuizzes = tier
+      ? ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as Level[]).filter((quiz) => tier.quizzes[quiz].status === 'available')
+      : [];
+    const unlockedQuizzes = tierRule
+      ? getUnlockedQuizzes(tierRule, tierRules, progress, availableQuizzes)
+      : [];
+    if (!tierRule || !unlockedQuizzes.includes(level)) {
+      catalog.releaseActiveDataset();
+      setView({
+        screen: 'empty', key, status: tierRule ? 'locked' : 'error',
+        message: tierRule ? 'Complete the required quizzes in the preceding tier to unlock this quiz.' : 'This tier is not in the content manifest.',
+        returnTo: levelsView,
+      });
+      return;
+    }
     catalog.releaseActiveDataset();
     setView({ screen: 'loading', returnTo: levelsView, message: 'Loading level…' });
 
@@ -170,7 +191,7 @@ export function useGameController() {
       return;
     }
 
-    const completedLevels = repository.load().progress
+    const completedLevels = progress
       .filter((entry) => entry.category_l1 === path.category_l1 &&
         entry.category_l2 === path.category_l2 && entry.category_l3 === path.category_l3 && entry.completed)
       .map((entry) => entry.level);
@@ -189,7 +210,7 @@ export function useGameController() {
     setView({ screen: 'question', game: started.state });
     void haptics.levelStarted();
     refreshStored();
-  }, [beginAction, catalog, haptics, refreshStored, repository, view.screen]);
+  }, [beginAction, catalog, catalogState, haptics, refreshStored, repository, view.screen]);
 
   const resumeSession = useCallback(() => {
     if (!beginAction()) return;
@@ -306,14 +327,17 @@ export function useGameController() {
     refreshStored();
   }, [refreshStored, repository]);
 
-  const getUnlockedLevels = useCallback((path: CategoryPath) =>
-    repository.getUnlockedLevels(path), [repository]);
-
-  const getAvailableQuestionCount = useCallback((key: CanonicalLevelKey): number => {
-    if (catalogState.status !== 'ready') return 0;
-    const entry = getCatalogLevel(catalogState.manifest, key);
-    return entry?.status === 'available' ? entry.questionCount : 0;
-  }, [catalogState]);
+  const getUnlockedQuizzesForPath = useCallback((path: CategoryPath): Level[] => {
+    if (catalogState.status !== 'ready') return [];
+    const tier = getCatalogTier(catalogState.manifest, path);
+    if (!tier) return [];
+    const rules = getTierProgressRules(catalogState.manifest);
+    const rule = rules.find((candidate) => candidate.tierId === tier.tierId && candidate.category_l1 === tier.category_l1);
+    if (!rule) return [];
+    const available = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as Level[])
+      .filter((quiz) => tier.quizzes[quiz].status === 'available');
+    return getUnlockedQuizzes(rule, rules, stored.progress, available);
+  }, [catalogState, stored.progress]);
 
   useEffect(() => {
     actionLock.current = false;
@@ -371,7 +395,6 @@ export function useGameController() {
     returnFromEmpty,
     setAdsRemoved,
     setHapticsEnabled,
-    getUnlockedLevels,
-    getAvailableQuestionCount,
+    getUnlockedQuizzes: getUnlockedQuizzesForPath,
   };
 }

@@ -18,7 +18,7 @@ export function LeaderboardScreen({ entries, onBack }: LeaderboardScreenProps) {
         <div className="leaderboard-list">
           {entries.map((entry, index) => <article className="leaderboard-row" key={`${entry.category_l1}-${entry.category_l2}-${entry.category_l3}-${entry.level}-${entry.completedAt}-${index}`}>
             <span className={`leaderboard-place ${index < 3 ? 'podium-place' : ''}`}>{String(index + 1).padStart(2, '0')}</span>
-            <span className="leaderboard-description"><strong>{titleFromId(entry.category_l1)} / {titleFromId(entry.category_l2)} / {titleFromId(entry.category_l3)} · Level {entry.level}</strong><small>{entry.correctCount}/10 correct · {new Date(entry.completedAt).toLocaleDateString('en-US')}</small></span>
+            <span className="leaderboard-description"><strong>{titleFromId(entry.category_l1)} / {titleFromId(entry.category_l2)} / {titleFromId(entry.category_l3)} · Quiz {entry.level}</strong><small>{entry.correctCount}/10 correct · {new Date(entry.completedAt).toLocaleDateString('en-US')}</small></span>
             <strong className="leaderboard-score">{entry.score}<small>pts</small></strong>
           </article>)}
         </div>

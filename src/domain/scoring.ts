@@ -2,7 +2,7 @@ import type { Level } from './question.ts';
 
 export const BASE_CORRECT_ANSWER_POINTS = 100;
 export const POINTS_PER_REMAINING_SECOND = 10;
-export const LEVEL_PASS_THRESHOLD = 7;
+export const LEVEL_PASS_THRESHOLD = 8;
 export const QUESTIONS_PER_LEVEL = 10;
 
 export function calculateAnswerPoints(isCorrect: boolean, remainingMs: number): number {

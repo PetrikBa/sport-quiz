@@ -15,7 +15,7 @@ export function SummaryScreen({ game, rank, nextLevelAvailable, onPlayAgain, onN
   const nextLevel = getNextLevel(game.level);
   return (
     <div className="screen-stack summary-stack">
-      <p className="eyebrow">LEVEL {game.level} · ZHRNUTIE</p>
+      <p className="eyebrow">QUIZ {game.level} · SUMMARY</p>
       <section className={`summary-hero ${game.passed ? 'summary-pass' : 'summary-fail'}`}>
         <span className="summary-medal" aria-hidden="true">{game.passed ? '✦' : '↻'}</span>
         <p className="eyebrow">{game.passed ? 'LEVEL COMPLETE' : 'KEEP PRACTICING'}</p>
@@ -27,10 +27,10 @@ export function SummaryScreen({ game, rank, nextLevelAvailable, onPlayAgain, onN
         <div><span className="eyebrow">ACCURACY</span><strong>{game.correctCount * 10}<small> %</small></strong></div>
         <div><span className="eyebrow">YOUR RANK</span><strong>{rank}</strong></div>
       </div>
-      {game.passed && nextLevel !== null && game.nextLevelUnlocked && nextLevelAvailable && <button className="primary-button full-button" onClick={onNextLevel}>Next level {nextLevel} <span aria-hidden="true">→</span></button>}
-      <button className="secondary-action-button" onClick={onPlayAgain}>↻ <span>Play this level again</span></button>
+      {game.passed && nextLevel !== null && game.nextLevelUnlocked && nextLevelAvailable && <button className="primary-button full-button" onClick={onNextLevel}>Next quiz {nextLevel} <span aria-hidden="true">→</span></button>}
+      <button className="secondary-action-button" onClick={onPlayAgain}>↻ <span>Play this quiz again</span></button>
       <button className="secondary-action-button" onClick={onLeaderboard}>♛ <span>View leaderboard</span></button>
-      <button className="text-button" onClick={onLevels}>Back to level selection</button>
+      <button className="text-button" onClick={onLevels}>Back to quiz selection</button>
     </div>
   );
 }

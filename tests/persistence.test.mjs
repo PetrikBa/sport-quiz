@@ -57,6 +57,23 @@ describe('persisted data validation', () => {
     });
   });
 
+  it('rechecks older quiz completion against the current 8/10 pass threshold without discarding the record', () => {
+    const olderData = {
+      ...createDefaultPersistedGameData(),
+      progress: [{
+        category_l1: 'football', category_l2: 'tier_1', category_l3: 'general', level: 1,
+        completed: true, bestScore: 700, bestCorrectCount: 7, attempts: 2,
+      }],
+    };
+
+    const recovered = parsePersistedGameData(JSON.stringify(olderData));
+    assert.equal(recovered.progress.length, 1);
+    assert.equal(recovered.progress[0].completed, false);
+    assert.equal(recovered.progress[0].bestScore, 700);
+    assert.equal(recovered.progress[0].bestCorrectCount, 7);
+    assert.equal(recovered.progress[0].attempts, 2);
+  });
+
   it('falls back safely from wrong versions, negative values, and invalid field types', () => {
     const invalid = {
       ...createDefaultPersistedGameData(),
@@ -160,9 +177,8 @@ describe('game repository', () => {
     assert.equal(data.progress[0].attempts, 1);
     assert.equal(data.progress[0].bestScore, 850);
     assert.equal(data.progress[0].bestCorrectCount, 7);
-    assert.equal(data.progress[0].completed, true);
-    assert.deepEqual(repository.getUnlockedLevels({ category_l1: 'football', category_l2: 'europe', category_l3: 'current-league' }), [1, 2]);
-    assert.equal(repository.getRank(), 2);
+    assert.equal(data.progress[0].completed, false);
+    assert.equal(repository.getRank(), 1);
     assert.equal(data.leaderboard.length, 2);
     assert.equal(data.leaderboard[0].score, 850);
     assert.equal(repository.getAdsRemoved(), false);

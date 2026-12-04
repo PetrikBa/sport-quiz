@@ -1,111 +1,161 @@
 [
   {
-    "id": "football-germany-bayern-l1-001",
+    "id": "football-tier-3-quiz-1-001",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "On what date was FC Bayern founded?",
-    "options": ["27 February 1900", "27 February 1910", "19 December 1909", "24 August 1963"],
+    "options": [
+      "27 February 1900",
+      "27 February 1910",
+      "19 December 1909",
+      "24 August 1963"
+    ],
     "correctIndex": 0,
     "explanation": "FC Bayern was founded on 27 February 1900. Source: https://fcbayern.com/en/club/history/mile-stones/milestones-in-bayern-s-history"
   },
   {
-    "id": "football-germany-bayern-l1-002",
+    "id": "football-tier-3-quiz-1-002",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "Who was FC Bayern's first president?",
-    "options": ["Franz John", "Kurt Landauer", "Uli Hoeneß", "Franz Beckenbauer"],
+    "options": [
+      "Franz John",
+      "Kurt Landauer",
+      "Uli Hoeneß",
+      "Franz Beckenbauer"
+    ],
     "correctIndex": 0,
     "explanation": "The club's founding group was led by its first president, Franz John. Source: https://fcbayern.com/en/club/history/mile-stones/milestones-in-bayern-s-history"
   },
   {
-    "id": "football-germany-bayern-l1-003",
+    "id": "football-tier-3-quiz-1-003",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "In which city was FC Bayern founded?",
-    "options": ["Berlin", "Hamburg", "Munich", "Dortmund"],
+    "options": [
+      "Berlin",
+      "Hamburg",
+      "Munich",
+      "Dortmund"
+    ],
     "correctIndex": 2,
     "explanation": "The club was founded at Café Gisela in Munich. Source: https://fcbayern.com/en/club/history/mile-stones/milestones-in-bayern-s-history"
   },
   {
-    "id": "football-germany-bayern-l1-004",
+    "id": "football-tier-3-quiz-1-004",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "In what year did Bayern win its first German championship?",
-    "options": ["1920", "1932", "1957", "1965"],
+    "options": [
+      "1920",
+      "1932",
+      "1957",
+      "1965"
+    ],
     "correctIndex": 1,
     "explanation": "Bayern became German champions for the first time in 1932. Source: https://fcbayern.com/en/club/history/mile-stones/milestones-in-bayern-s-history"
   },
   {
-    "id": "football-germany-bayern-l1-005",
+    "id": "football-tier-3-quiz-1-005",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "What is FC Bayern's home stadium called?",
-    "options": ["Signal Iduna Park", "Olympiastadion Berlin", "Allianz Arena", "Volksparkstadion"],
+    "options": [
+      "Signal Iduna Park",
+      "Olympiastadion Berlin",
+      "Allianz Arena",
+      "Volksparkstadion"
+    ],
     "correctIndex": 2,
     "explanation": "FC Bayern's home is the Allianz Arena in Munich. Source: https://fcbayern.com/en/club/allianz-arena"
   },
   {
-    "id": "football-germany-bayern-l1-006",
+    "id": "football-tier-3-quiz-1-006",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "When was the foundation stone for the Allianz Arena laid?",
-    "options": ["21 October 2002", "31 May 2005", "27 February 1900", "24 August 1963"],
+    "options": [
+      "21 October 2002",
+      "31 May 2005",
+      "27 February 1900",
+      "24 August 1963"
+    ],
     "correctIndex": 0,
     "explanation": "The foundation stone was laid on 21 October 2002. Source: https://fcbayern.com/en/club/allianz-arena"
   },
   {
-    "id": "football-germany-bayern-l1-007",
+    "id": "football-tier-3-quiz-1-007",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "Which team did Bayern face in the Allianz Arena's opening match on 31 May 2005?",
-    "options": ["Germany", "Brazil", "Borussia Dortmund", "Real Madrid"],
+    "options": [
+      "Germany",
+      "Brazil",
+      "Borussia Dortmund",
+      "Real Madrid"
+    ],
     "correctIndex": 0,
     "explanation": "Bayern played Germany in the stadium's opening match on 31 May 2005. Source: https://fcbayern.com/en/club/allianz-arena"
   },
   {
-    "id": "football-germany-bayern-l1-008",
+    "id": "football-tier-3-quiz-1-008",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "Which German club did Bayern beat in the 2013 UEFA Champions League final?",
-    "options": ["Borussia Dortmund", "Werder Bremen", "Hamburg", "Bayer Leverkusen"],
+    "options": [
+      "Borussia Dortmund",
+      "Werder Bremen",
+      "Hamburg",
+      "Bayer Leverkusen"
+    ],
     "correctIndex": 0,
     "explanation": "Bayern beat Borussia Dortmund 2-1 in the first all-German Champions League final. Source: https://fcbayern.com/en/club/history/mile-stones/milestones-in-bayern-s-history"
   },
   {
-    "id": "football-germany-bayern-l1-009",
+    "id": "football-tier-3-quiz-1-009",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "Which club did Bayern defeat 1-0 in the 2020 UEFA Champions League final?",
-    "options": ["Paris Saint-Germain", "Juventus", "Liverpool", "Chelsea"],
+    "options": [
+      "Paris Saint-Germain",
+      "Juventus",
+      "Liverpool",
+      "Chelsea"
+    ],
     "correctIndex": 0,
     "explanation": "Bayern defeated Paris Saint-Germain 1-0 in Lisbon. Source: https://www.uefa.com/uefachampionsleague/news/0260-1033c96091a1-3d127374ef80-1000--paris-0-1-bayern-coman-scores-champions-league-final-winner/"
   },
   {
-    "id": "football-germany-bayern-l1-010",
+    "id": "football-tier-3-quiz-1-010",
     "category_l1": "football",
-    "category_l2": "germany",
-    "category_l3": "bayern",
+    "category_l2": "tier_3",
+    "category_l3": "clubs-specialities",
     "level": 1,
     "question": "How many UEFA Champions League titles are listed for FC Bayern on the club's honours page?",
-    "options": ["4", "5", "6", "8"],
+    "options": [
+      "4",
+      "5",
+      "6",
+      "8"
+    ],
     "correctIndex": 2,
     "explanation": "The club lists six Champions League victories. Source: https://fcbayern.com/en/club/honours"
   }

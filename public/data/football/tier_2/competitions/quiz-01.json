@@ -1,0 +1,162 @@
+[
+  {
+    "id": "football-tier_2-quiz-1-001",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "In which season did the European Champion Clubs? Cup begin?",
+    "options": [
+      "1950/51",
+      "1955/56",
+      "1960/61",
+      "1965/66"
+    ],
+    "correctIndex": 1,
+    "explanation": "The competition began in 1955/56. Source: https://www.uefa.com/news-media/news/0262-10a7ede8c0c0-036f4bc7eb14-1000--sixty-five-years-of-drama-passion-and-quality/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-002",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "Who won the first European Champion Clubs? Cup?",
+    "options": [
+      "AC Milan",
+      "Real Madrid",
+      "Stade de Reims",
+      "Benfica"
+    ],
+    "correctIndex": 1,
+    "explanation": "Real Madrid won the first final in 1956. Source: https://www.uefa.com/uefachampionsleague/news/0258-0e6a0359223b-d180c4119f8e-1000--1955-56-madrid-claim-first-crown/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-003",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "Which club did Real Madrid defeat in the first European Cup final?",
+    "options": [
+      "Stade de Reims",
+      "Fiorentina",
+      "Benfica",
+      "AC Milan"
+    ],
+    "correctIndex": 0,
+    "explanation": "Real Madrid defeated Stade de Reims in the 1956 final. Source: https://www.uefa.com/uefachampionsleague/news/0258-0e6a0359223b-d180c4119f8e-1000--1955-56-madrid-claim-first-crown/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-004",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "What was the score in the first European Cup final?",
+    "options": [
+      "Real Madrid 2-0 Reims",
+      "Real Madrid 3-2 Reims",
+      "Real Madrid 4-3 Reims",
+      "Real Madrid 5-4 Reims"
+    ],
+    "correctIndex": 2,
+    "explanation": "Real Madrid won the first final 4-3. Source: https://www.uefa.com/uefachampionsleague/news/0258-0e6a0359223b-d180c4119f8e-1000--1955-56-madrid-claim-first-crown/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-005",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "In which season did the competition adopt the UEFA Champions League name?",
+    "options": [
+      "1988/89",
+      "1990/91",
+      "1992/93",
+      "1995/96"
+    ],
+    "correctIndex": 2,
+    "explanation": "The competition was relaunched as the UEFA Champions League for 1992/93. Source: https://www.uefa.com/news-media/news/0262-10a7ede8c0c0-036f4bc7eb14-1000--sixty-five-years-of-drama-passion-and-quality/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-006",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "How many clubs participate in the UEFA Champions League league phase format introduced in 2024/25?",
+    "options": [
+      "24",
+      "32",
+      "36",
+      "40"
+    ],
+    "correctIndex": 2,
+    "explanation": "The league phase has 36 clubs. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-007",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "How many league-phase matches does each club play?",
+    "options": [
+      "6",
+      "8",
+      "10",
+      "12"
+    ],
+    "correctIndex": 1,
+    "explanation": "Each club plays eight matches against eight opponents. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-008",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "How many different opponents does each club face in that league phase?",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "10"
+    ],
+    "correctIndex": 2,
+    "explanation": "Each club faces eight different opponents. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-009",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "Which league-phase positions qualify directly for the round of 16?",
+    "options": [
+      "1st?4th",
+      "1st?8th",
+      "1st?16th",
+      "1st?24th"
+    ],
+    "correctIndex": 1,
+    "explanation": "The top eight qualify directly for the round of 16. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-tier_2-quiz-1-010",
+    "category_l1": "football",
+    "category_l2": "tier_2",
+    "category_l3": "competitions",
+    "level": 1,
+    "question": "What happens to clubs finishing 9th to 24th in the league phase?",
+    "options": [
+      "They are eliminated",
+      "They play a two-legged knockout play-off",
+      "They qualify directly for the quarter-finals",
+      "They move to the Europa League"
+    ],
+    "correctIndex": 1,
+    "explanation": "Places 9 to 24 enter a two-legged knockout play-off. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  }
+]
