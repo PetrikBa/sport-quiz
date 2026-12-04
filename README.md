@@ -1,6 +1,6 @@
 # Sport Quiz
 
-A mobile sports quiz game built as a web application and packaged for Android. The current scope and game rules are described in [SPEC.md](SPEC.md).
+A mobile sports quiz game built as a web application and packaged for Android. 
 
 ## Technologies
 
