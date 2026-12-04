@@ -1,25 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getAvailableQuestionCount, getQuestionsForSubcategory } from '../data/questionCatalog.ts';
+import { getCatalogLevel, QuestionCatalog } from '../data/questionCatalog.ts';
+import type { ManifestLoadResult, QuestionCatalogManifest } from '../data/questionCatalog.ts';
 import { advanceAfterFeedback, activateFiftyFifty, expireQuestion, startLevel, submitAnswer } from '../domain/game.ts';
-import type { FeedbackState, GameState, QuestionState, SummaryState } from '../domain/gameTypes.ts';
-import type { Category, Level, Subcategory } from '../domain/question.ts';
-import { filterQuestions } from '../domain/questionValidation.ts';
+import type { FeedbackState, GameState, QuestionState, SummaryDisplayState, SummaryState } from '../domain/gameTypes.ts';
+import type { CanonicalLevelKey, CategoryPath, Level } from '../domain/question.ts';
+import type { PersistedGameData } from '../domain/persistenceTypes.ts';
 import { createBrowserStorageAdapter } from '../storage/storageAdapter.ts';
 import { GameRepository } from '../storage/gameRepository.ts';
 import { createHapticsAdapter } from '../services/haptics.ts';
 
 interface MenuView { screen: 'menu' }
-interface LevelsView { screen: 'levels'; category: Category; subcategory: Subcategory }
+interface LevelsView { screen: 'levels'; path: CategoryPath }
 interface QuestionView { screen: 'question'; game: QuestionState }
 interface FeedbackView { screen: 'feedback'; game: FeedbackState }
-interface SummaryView { screen: 'summary'; game: SummaryState }
+interface SummaryView { screen: 'summary'; game: SummaryDisplayState; path: CategoryPath }
+interface LoadingView { screen: 'loading'; returnTo: LevelsView; message: string }
 interface EmptyView {
   screen: 'empty';
-  category: Category;
-  subcategory: Subcategory;
-  level: Level;
-  available: number;
-  returnTo: MenuView | LevelsView;
+  key: CanonicalLevelKey;
+  status: 'coming-soon' | 'error';
+  message: string;
+  returnTo: LevelsView;
 }
 type ReturnableView = MenuView | SummaryView;
 interface LeaderboardView { screen: 'leaderboard'; returnTo: ReturnableView }
@@ -32,30 +33,85 @@ export type AppView =
   | QuestionView
   | FeedbackView
   | SummaryView
+  | LoadingView
   | EmptyView
   | LeaderboardView
   | NoAdsView
   | SettingsView;
 
+export type CatalogState =
+  | { status: 'loading' }
+  | { status: 'ready'; manifest: QuestionCatalogManifest; source: 'network' | 'cache' }
+  | { status: 'error'; message: string };
+
+export interface ControllerStoredState extends Omit<PersistedGameData, 'session'> {
+  hasSession: boolean;
+  sessionKey: CanonicalLevelKey | null;
+}
+
+function toControllerState(data: PersistedGameData): ControllerStoredState {
+  const firstQuestion = data.session?.questions[0];
+  return {
+    schemaVersion: data.schemaVersion,
+    progress: data.progress,
+    leaderboard: data.leaderboard,
+    adsRemoved: data.adsRemoved,
+    hapticsEnabled: data.hapticsEnabled,
+    hasSession: data.session !== null,
+    sessionKey: firstQuestion ? {
+      category_l1: firstQuestion.category_l1,
+      category_l2: firstQuestion.category_l2,
+      category_l3: firstQuestion.category_l3,
+      level: firstQuestion.level,
+    } : null,
+  };
+}
+
 function viewForGame(game: GameState): AppView {
   switch (game.status) {
     case 'question': return { screen: 'question', game };
     case 'feedback': return { screen: 'feedback', game };
-    case 'summary': return { screen: 'summary', game };
+    case 'summary': {
+      const firstQuestion = game.questions[0];
+      return {
+        screen: 'summary',
+        game: summaryDisplayState(game),
+        path: {
+          category_l1: firstQuestion.category_l1,
+          category_l2: firstQuestion.category_l2,
+          category_l3: firstQuestion.category_l3,
+        },
+      };
+    }
   }
+}
+
+function summaryDisplayState(game: SummaryState): SummaryDisplayState {
+  return {
+    level: game.level,
+    score: game.score,
+    correctCount: game.correctCount,
+    passed: game.passed,
+    nextLevelUnlocked: game.nextLevelUnlocked,
+    rank: game.rank,
+  };
 }
 
 export function useGameController() {
   const [repository] = useState(() => new GameRepository(createBrowserStorageAdapter()));
+  const [catalog] = useState(() => new QuestionCatalog());
   const [haptics] = useState(() => createHapticsAdapter(() => repository.getHapticsEnabled()));
   const [view, setView] = useState<AppView>(() => ({ screen: 'menu' }));
-  const [stored, setStored] = useState(() => repository.load());
+  const [stored, setStored] = useState(() => toControllerState(repository.load()));
+  const [catalogState, setCatalogState] = useState<CatalogState>({ status: 'loading' });
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [manifestRetry, setManifestRetry] = useState(0);
   const actionLock = useRef(false);
+  const startRequest = useRef(0);
   const actedQuestion = useRef<string | null>(null);
   const lifelineQuestion = useRef<string | null>(null);
 
-  const refreshStored = useCallback(() => setStored(repository.load()), [repository]);
+  const refreshStored = useCallback(() => setStored(toControllerState(repository.load())), [repository]);
 
   const beginAction = useCallback((): boolean => {
     if (actionLock.current) return false;
@@ -67,35 +123,65 @@ export function useGameController() {
     actionLock.current = false;
   }, []);
 
-  const showLevels = useCallback((subcategory: Subcategory) => {
-    setView({ screen: 'levels', category: 'football', subcategory });
+  const retryManifest = useCallback(() => {
+    setCatalogState({ status: 'loading' });
+    setManifestRetry((attempt) => attempt + 1);
   }, []);
 
-  const startNewLevel = useCallback((category: Category, subcategory: Subcategory, level: Level) => {
+  useEffect(() => {
+    let cancelled = false;
+    void catalog.loadManifest().then((result: ManifestLoadResult) => {
+      if (cancelled) return;
+      if (result.status === 'success') setCatalogState({ status: 'ready', manifest: result.manifest, source: result.source });
+      else setCatalogState({ status: 'error', message: result.reason });
+    });
+    return () => { cancelled = true; };
+  }, [catalog, manifestRetry]);
+
+  const showLevels = useCallback((path: CategoryPath) => {
+    startRequest.current += 1;
+    catalog.releaseActiveDataset();
+    setView({ screen: 'levels', path: { ...path } });
+  }, [catalog]);
+
+  const startNewLevel = useCallback(async (path: CategoryPath, level: Level) => {
+    if (startRequest.current !== 0 && view.screen === 'loading') return;
     if (!beginAction()) return;
-    const levelView: LevelsView = { screen: 'levels', category, subcategory };
-    const dataset = getQuestionsForSubcategory(subcategory);
-    if (dataset.status === 'error') {
-      setView({ screen: 'empty', category, subcategory, level, available: 0, returnTo: levelView });
+    const requestId = startRequest.current + 1;
+    startRequest.current = requestId;
+    const key: CanonicalLevelKey = { ...path, level };
+    const levelsView: LevelsView = { screen: 'levels', path: { ...path } };
+    catalog.releaseActiveDataset();
+    setView({ screen: 'loading', returnTo: levelsView, message: 'Loading level…' });
+
+    const result = await catalog.loadLevel(key);
+    if (startRequest.current !== requestId) {
+      catalog.releaseActiveDataset();
       return;
     }
-    const filtered = filterQuestions(dataset.questions, { category, subcategory, level });
-    const available = filtered.status === 'success' ? filtered.questions.length : 0;
-    if (filtered.status !== 'success' || available < 10) {
-      setView({ screen: 'empty', category, subcategory, level, available, returnTo: levelView });
+    if (result.status !== 'success') {
+      catalog.releaseActiveDataset();
+      setView({
+        screen: 'empty', key,
+        status: result.status === 'coming-soon' ? 'coming-soon' : 'error',
+        message: result.status === 'coming-soon' ? 'This level is coming soon.' : result.reason,
+        returnTo: levelsView,
+      });
       return;
     }
 
     const completedLevels = repository.load().progress
-      .filter((entry) => entry.category === category && entry.subcategory === subcategory && entry.completed)
+      .filter((entry) => entry.category_l1 === path.category_l1 &&
+        entry.category_l2 === path.category_l2 && entry.category_l3 === path.category_l3 && entry.completed)
       .map((entry) => entry.level);
-    const now = Date.now();
-    const started = startLevel(filtered.questions, level, now, completedLevels);
+    const started = startLevel(result.questions, level, Date.now(), completedLevels);
+    catalog.releaseActiveDataset();
     if (started.status === 'error') {
-      setView({ screen: 'empty', category, subcategory, level, available, returnTo: levelView });
+      setView({ screen: 'empty', key, status: 'error', message: `Could not start this level (${started.reason}).`, returnTo: levelsView });
       return;
     }
-    repository.recordAttempt({ category, subcategory, level });
+
+    repository.recordAttempt(key);
     repository.saveSession(started.state);
     actedQuestion.current = null;
     lifelineQuestion.current = null;
@@ -103,29 +189,32 @@ export function useGameController() {
     setView({ screen: 'question', game: started.state });
     void haptics.levelStarted();
     refreshStored();
-  }, [beginAction, haptics, refreshStored, repository]);
+  }, [beginAction, catalog, haptics, refreshStored, repository, view.screen]);
 
   const resumeSession = useCallback(() => {
     if (!beginAction()) return;
     const game = repository.loadSession(Date.now());
     if (!game) {
-      setStored(repository.load());
+      refreshStored();
       endAction();
       return;
     }
+    catalog.releaseActiveDataset();
     if (game.status !== 'summary') repository.saveSession(game);
     actedQuestion.current = null;
     lifelineQuestion.current = null;
     if (game.status === 'question') setRemainingSeconds(Math.max(0, Math.ceil((game.deadline - Date.now()) / 1_000)));
     setView(viewForGame(game));
     refreshStored();
-  }, [beginAction, endAction, refreshStored, repository]);
+  }, [beginAction, catalog, endAction, refreshStored, repository]);
 
   const leaveGame = useCallback(() => {
+    startRequest.current += 1;
     if (view.screen === 'question' || view.screen === 'feedback') repository.saveSession(view.game);
+    catalog.releaseActiveDataset();
     setView({ screen: 'menu' });
     refreshStored();
-  }, [refreshStored, repository, view]);
+  }, [catalog, refreshStored, repository, view]);
 
   const chooseAnswer = useCallback((optionIndex: number) => {
     if (view.screen !== 'question') return;
@@ -165,14 +254,24 @@ export function useGameController() {
     if (next.status === 'summary') {
       const question = next.questions[0];
       repository.recordLevelResult({
-        category: question.category,
-        subcategory: question.subcategory,
+        category_l1: question.category_l1,
+        category_l2: question.category_l2,
+        category_l3: question.category_l3,
         level: next.level,
         score: next.score,
         correctCount: next.correctCount,
       }, Date.now());
       void haptics.levelCompleted(next.passed);
-      setView({ screen: 'summary', game: next });
+      setView({
+        screen: 'summary',
+        game: summaryDisplayState(next),
+        path: {
+          category_l1: question.category_l1,
+          category_l2: question.category_l2,
+          category_l3: question.category_l3,
+        },
+      });
+      catalog.releaseActiveDataset();
     } else if (next.status === 'question') {
       repository.saveSession(next);
       setView({ screen: 'question', game: next });
@@ -183,25 +282,19 @@ export function useGameController() {
       return;
     }
     refreshStored();
-  }, [beginAction, endAction, haptics, refreshStored, repository, view]);
+  }, [beginAction, catalog, endAction, haptics, refreshStored, repository, view]);
 
-  const openLeaderboard = useCallback((returnTo: ReturnableView) => {
-    setView({ screen: 'leaderboard', returnTo });
-  }, []);
-
-  const openNoAds = useCallback((returnTo: ReturnableView) => {
-    setView({ screen: 'shop_no_ads', returnTo });
-  }, []);
-
-  const openSettings = useCallback((returnTo: ReturnableView) => {
-    setView({ screen: 'settings', returnTo });
-  }, []);
-
+  const openLeaderboard = useCallback((returnTo: ReturnableView) => setView({ screen: 'leaderboard', returnTo }), []);
+  const openNoAds = useCallback((returnTo: ReturnableView) => setView({ screen: 'shop_no_ads', returnTo }), []);
+  const openSettings = useCallback((returnTo: ReturnableView) => setView({ screen: 'settings', returnTo }), []);
   const closeOverlay = useCallback((returnTo: ReturnableView) => setView(returnTo), []);
 
   const returnFromEmpty = useCallback(() => {
-    if (view.screen === 'empty') setView(view.returnTo);
-  }, [view]);
+    if (view.screen === 'empty') {
+      catalog.releaseActiveDataset();
+      setView(view.returnTo);
+    }
+  }, [catalog, view]);
 
   const setAdsRemoved = useCallback((value: boolean) => {
     repository.setAdsRemoved(value);
@@ -213,8 +306,14 @@ export function useGameController() {
     refreshStored();
   }, [refreshStored, repository]);
 
-  const getUnlockedLevels = useCallback((category: Category, subcategory: Subcategory) =>
-    repository.getUnlockedLevels(category, subcategory), [repository]);
+  const getUnlockedLevels = useCallback((path: CategoryPath) =>
+    repository.getUnlockedLevels(path), [repository]);
+
+  const getAvailableQuestionCount = useCallback((key: CanonicalLevelKey): number => {
+    if (catalogState.status !== 'ready') return 0;
+    const entry = getCatalogLevel(catalogState.manifest, key);
+    return entry?.status === 'available' ? entry.questionCount : 0;
+  }, [catalogState]);
 
   useEffect(() => {
     actionLock.current = false;
@@ -235,9 +334,7 @@ export function useGameController() {
         setView({ screen: 'feedback', game: expired });
         void haptics.incorrectAnswer();
         refreshStored();
-      } else {
-        endAction();
-      }
+      } else endAction();
     };
 
     reconcileClock();
@@ -257,7 +354,9 @@ export function useGameController() {
   return {
     view,
     stored,
+    catalogState,
     remainingSeconds,
+    retryManifest,
     showLevels,
     startNewLevel,
     resumeSession,

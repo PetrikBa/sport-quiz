@@ -8,8 +8,9 @@ import { getRemainingSeconds } from '../src/domain/timer.ts';
 function makeQuestions(count = 10) {
   return Array.from({ length: count }, (_, index) => ({
     id: `q-${index}`,
-    category: 'football',
-    subcategory: 'europe',
+    category_l1: 'football',
+    category_l2: 'europe',
+    category_l3: 'current-league',
     level: 1,
     question: `Question ${index}`,
     options: ['Correct', 'Wrong 1', 'Wrong 2', 'Wrong 3'],

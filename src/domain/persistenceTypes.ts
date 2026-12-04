@@ -2,7 +2,7 @@ import type { GameState } from './gameTypes.ts';
 import type { LeaderboardEntry } from './leaderboard.ts';
 import type { ProgressEntry } from './progress.ts';
 
-export const PERSISTED_STATE_VERSION = 1;
+export const PERSISTED_STATE_VERSION = 2;
 
 export interface PersistedGameData {
   schemaVersion: typeof PERSISTED_STATE_VERSION;

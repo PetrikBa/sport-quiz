@@ -1,0 +1,112 @@
+[
+  {
+    "id": "football-germany-borussia-dortmund-l1-001",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "On what date was Borussia Dortmund founded?",
+    "options": ["19 December 1909", "27 February 1900", "15 January 1911", "24 August 1963"],
+    "correctIndex": 0,
+    "explanation": "Borussia Dortmund was founded on 19 December 1909. Source: https://www.bvb.de/de/en/news/news-overview/news.html/2025/12/19/Borussia-Dortmund-celebrate-116th-birthday.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-002",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "In which inn was Borussia Dortmund founded?",
+    "options": ["Zum Wildschütz", "Café Gisela", "Hofbräuhaus", "Zum Roten Ochsen"],
+    "correctIndex": 0,
+    "explanation": "The club was founded in the Zum Wildschütz inn at Dortmund's Borsigplatz. Source: https://www.bvb.de/de/en/news/news-overview/news.html/2025/12/19/Borussia-Dortmund-celebrate-116th-birthday.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-003",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "How many Borussia supporters founded the club in 1909, according to the club's history?",
+    "options": ["8", "11", "18", "27"],
+    "correctIndex": 2,
+    "explanation": "The club's account says 18 Borussia fans founded it. Source: https://www.bvb.de/de/en/news/news-overview/news.html/2025/12/19/Borussia-Dortmund-celebrate-116th-birthday.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-004",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "Who was Borussia Dortmund's first match opponent?",
+    "options": ["VfB Dortmund", "Bayern Munich", "Juventus", "FC Schalke 04"],
+    "correctIndex": 0,
+    "explanation": "BVB's first match was against VfB Dortmund. Source: https://www.bvb.de/de/en/news/news-overview/news.html/2025/12/19/Borussia-Dortmund-celebrate-116th-birthday.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-005",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "On what date did Borussia Dortmund play its first match?",
+    "options": ["15 January 1911", "19 December 1909", "27 February 1900", "31 May 2005"],
+    "correctIndex": 0,
+    "explanation": "The first match against VfB Dortmund took place on 15 January 1911. Source: https://www.bvb.de/de/en/news/news-overview/news.html/2025/12/19/Borussia-Dortmund-celebrate-116th-birthday.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-006",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "In which year did Borussia Dortmund win the UEFA Champions League for the first time?",
+    "options": ["1988", "1993", "1997", "2002"],
+    "correctIndex": 2,
+    "explanation": "Dortmund won the UEFA Champions League in 1997. Source: https://www.bvb.de/de/en/news/news-overview/news.html/eng/News/Overview/A-victory-against-all-the-odds-a-triumph-for-the-ages.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-007",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "Which team did Dortmund beat in the 1997 Champions League final?",
+    "options": ["Juventus", "Bayern Munich", "Ajax", "Manchester United"],
+    "correctIndex": 0,
+    "explanation": "Dortmund defeated Juventus in the final. Source: https://www.bvb.de/de/en/news/news-overview/news.html/eng/News/Overview/A-victory-against-all-the-odds-a-triumph-for-the-ages.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-008",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "What was the score in Borussia Dortmund's 1997 Champions League final victory?",
+    "options": ["1-0", "2-1", "3-1", "4-2"],
+    "correctIndex": 2,
+    "explanation": "Dortmund won 3-1 against Juventus. Source: https://www.bvb.de/de/en/news/news-overview/news.html/eng/News/Overview/A-victory-against-all-the-odds-a-triumph-for-the-ages.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-009",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "What is Borussia Dortmund's home stadium called?",
+    "options": ["SIGNAL IDUNA PARK", "Allianz Arena", "Olympiastadion Berlin", "Volksparkstadion"],
+    "correctIndex": 0,
+    "explanation": "Borussia Dortmund plays at SIGNAL IDUNA PARK. Source: https://www.bvb.de/de/en/signal-iduna-park/stadium-visit/stadium-plan.html"
+  },
+  {
+    "id": "football-germany-borussia-dortmund-l1-010",
+    "category_l1": "football",
+    "category_l2": "germany",
+    "category_l3": "borussia-dortmund",
+    "level": 1,
+    "question": "Which stand at SIGNAL IDUNA PARK is known as the Yellow Wall?",
+    "options": ["North Stand", "South Stand (Südtribüne)", "East Stand", "West Stand"],
+    "correctIndex": 1,
+    "explanation": "The Yellow Wall is the South Stand, or Südtribüne. Source: https://www.bvb.de/de/en/signal-iduna-park/stadium-visit/stadium-plan.html"
+  }
+]

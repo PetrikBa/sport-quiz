@@ -1,11 +1,8 @@
-import type { Category, Level, Subcategory } from './question.ts';
+import type { CanonicalLevelKey } from './question.ts';
 
 export const LEADERBOARD_LIMIT = 100;
 
-export interface LeaderboardEntry {
-  category: Category;
-  subcategory: Subcategory;
-  level: Level;
+export interface LeaderboardEntry extends CanonicalLevelKey {
   score: number;
   correctCount: number;
   completedAt: number;

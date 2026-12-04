@@ -1,0 +1,118 @@
+{
+  "manifestVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-04T00:00:00Z",
+  "remotePathTemplate": "/api/question-data/{category_l1}/{category_l2}/{category_l3}/level-{level}.json",
+  "branches": [
+    {
+      "category_l1": "football",
+      "category_l2": "europe",
+      "category_l3": "current-league",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-04T00:00:00Z",
+      "levels": {
+        "1": { "status": "available", "source": "bundled", "offlineAvailable": true, "url": "/data/football/europe/current-league/level-01.json", "questionCount": 10, "version": "1.0.0", "updatedAt": "2026-12-04T00:00:00Z" },
+        "2": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "3": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "4": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "5": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "6": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "7": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "8": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "9": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "10": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 }
+      }
+    },
+    {
+      "category_l1": "football",
+      "category_l2": "germany",
+      "category_l3": "bayern",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-04T00:00:00Z",
+      "levels": {
+        "1": { "status": "available", "source": "bundled", "offlineAvailable": true, "url": "/data/football/germany/bayern/level-01.json", "questionCount": 10, "version": "1.0.0", "updatedAt": "2026-12-04T00:00:00Z" },
+        "2": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "3": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "4": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "5": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "6": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "7": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "8": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "9": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "10": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 }
+      }
+    },
+    {
+      "category_l1": "football",
+      "category_l2": "germany",
+      "category_l3": "borussia-dortmund",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-04T00:00:00Z",
+      "levels": {
+        "1": { "status": "available", "source": "bundled", "offlineAvailable": true, "url": "/data/football/germany/borussia-dortmund/level-01.json", "questionCount": 10, "version": "1.0.0", "updatedAt": "2026-12-04T00:00:00Z" },
+        "2": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "3": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "4": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "5": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "6": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "7": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "8": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "9": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "10": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 }
+      }
+    },
+    {
+      "category_l1": "football",
+      "category_l2": "germany",
+      "category_l3": "league",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-04T00:00:00Z",
+      "levels": {
+        "1": { "status": "available", "source": "bundled", "offlineAvailable": true, "url": "/data/football/germany/league/level-01.json", "questionCount": 10, "version": "1.0.0", "updatedAt": "2026-12-04T00:00:00Z" },
+        "2": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "3": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "4": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "5": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "6": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "7": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "8": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "9": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 },
+        "10": { "status": "coming-soon", "source": "remote-cache", "offlineAvailable": false, "questionCount": 0 }
+      }
+    }
+  ],
+  "popularViews": [
+    {
+      "placement": "L1",
+      "selectionPath": ["popular"],
+      "title": "Popular quizzes",
+      "items": [
+        { "category_l1": "football", "category_l2": "europe", "category_l3": "current-league", "level": 1, "order": 1 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "bayern", "level": 1, "order": 2 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "borussia-dortmund", "level": 1, "order": 3 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "league", "level": 1, "order": 4 }
+      ]
+    },
+    {
+      "placement": "L2",
+      "selectionPath": ["football", "popular"],
+      "title": "Popular football quizzes",
+      "items": [
+        { "category_l1": "football", "category_l2": "europe", "category_l3": "current-league", "level": 1, "order": 1 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "bayern", "level": 1, "order": 2 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "borussia-dortmund", "level": 1, "order": 3 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "league", "level": 1, "order": 4 }
+      ]
+    },
+    {
+      "placement": "L3",
+      "selectionPath": ["football", "germany", "popular"],
+      "title": "Popular German football quizzes",
+      "items": [
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "bayern", "level": 1, "order": 1 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "borussia-dortmund", "level": 1, "order": 2 },
+        { "category_l1": "football", "category_l2": "germany", "category_l3": "league", "level": 1, "order": 3 }
+      ]
+    }
+  ]
+}

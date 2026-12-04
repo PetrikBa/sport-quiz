@@ -9,8 +9,9 @@ import { FallbackStorageAdapter, MemoryStorageAdapter } from '../src/storage/sto
 function makeQuestions() {
   return Array.from({ length: 10 }, (_, index) => ({
     id: `persist-q-${index}`,
-    category: 'football',
-    subcategory: 'europe',
+    category_l1: 'football',
+    category_l2: 'europe',
+    category_l3: 'current-league',
     level: 1,
     question: `Question ${index}`,
     options: ['Correct', 'Wrong 1', 'Wrong 2', 'Wrong 3'],
@@ -37,13 +38,32 @@ describe('persisted data validation', () => {
     assert.equal(parsePersistedGameData(JSON.stringify(olderData)).hapticsEnabled, true);
   });
 
+  it('migrates version-one progress and leaderboard keys to the canonical taxonomy', () => {
+    const migrated = parsePersistedGameData(JSON.stringify({
+      schemaVersion: 1,
+      session: null,
+      progress: [{ category: 'football', subcategory: 'europe', level: 1, completed: true, bestScore: 720, bestCorrectCount: 8, attempts: 2 }],
+      leaderboard: [{ category: 'football', subcategory: 'europe', level: 1, score: 720, correctCount: 8, completedAt: 50 }],
+      adsRemoved: false,
+      hapticsEnabled: true,
+    }));
+    assert.deepEqual(migrated.progress[0], {
+      category_l1: 'football', category_l2: 'europe', category_l3: 'current-league', level: 1,
+      completed: true, bestScore: 720, bestCorrectCount: 8, attempts: 2,
+    });
+    assert.deepEqual(migrated.leaderboard[0], {
+      category_l1: 'football', category_l2: 'europe', category_l3: 'current-league', level: 1,
+      score: 720, correctCount: 8, completedAt: 50,
+    });
+  });
+
   it('falls back safely from wrong versions, negative values, and invalid field types', () => {
     const invalid = {
       ...createDefaultPersistedGameData(),
       schemaVersion: 999,
       adsRemoved: 'true',
-      progress: [{ category: 'football', subcategory: 'europe', level: 1, completed: true, bestScore: -5, bestCorrectCount: -1, attempts: -1 }],
-      leaderboard: [{ category: 'football', subcategory: 'europe', level: 1, score: -3, correctCount: 30, completedAt: NaN }],
+      progress: [{ category_l1: 'football', category_l2: 'europe', category_l3: 'current-league', level: 1, completed: true, bestScore: -5, bestCorrectCount: -1, attempts: -1 }],
+      leaderboard: [{ category_l1: 'football', category_l2: 'europe', category_l3: 'current-league', level: 1, score: -3, correctCount: 30, completedAt: NaN }],
     };
     assert.deepEqual(parsePersistedGameData(JSON.stringify(invalid)), createDefaultPersistedGameData());
 
@@ -132,7 +152,7 @@ describe('game repository', () => {
 
   it('tracks attempts, best results, unlocks, rank, leaderboard, and adsRemoved', () => {
     const repository = new GameRepository(new MemoryStorageAdapter());
-    const key = { category: 'football', subcategory: 'europe', level: 1 };
+    const key = { category_l1: 'football', category_l2: 'europe', category_l3: 'current-league', level: 1 };
     repository.recordAttempt(key);
     repository.recordLevelResult({ ...key, score: 850, correctCount: 7 }, 10_000);
     repository.recordLevelResult({ ...key, score: 400, correctCount: 5 }, 11_000);
@@ -141,7 +161,7 @@ describe('game repository', () => {
     assert.equal(data.progress[0].bestScore, 850);
     assert.equal(data.progress[0].bestCorrectCount, 7);
     assert.equal(data.progress[0].completed, true);
-    assert.deepEqual(repository.getUnlockedLevels('football', 'europe'), [1, 2]);
+    assert.deepEqual(repository.getUnlockedLevels({ category_l1: 'football', category_l2: 'europe', category_l3: 'current-league' }), [1, 2]);
     assert.equal(repository.getRank(), 2);
     assert.equal(data.leaderboard.length, 2);
     assert.equal(data.leaderboard[0].score, 850);

@@ -1,13 +1,11 @@
 import type { GameState } from './gameTypes.ts';
 import { validateQuestionDataset } from './questionValidation.ts';
-import type { Level, Subcategory } from './question.ts';
+import type { CanonicalLevelKey, Level } from './question.ts';
 import type { LeaderboardEntry } from './leaderboard.ts';
 import { sortLeaderboard } from './leaderboard.ts';
 import type { ProgressEntry } from './progress.ts';
 import { createDefaultPersistedGameData, PERSISTED_STATE_VERSION } from './persistenceTypes.ts';
 import type { PersistedGameData } from './persistenceTypes.ts';
-
-const SUBCATEGORIES: readonly Subcategory[] = ['current', '2010-2020', 'europe', 'usa', 'south-america'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -17,8 +15,10 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function isSubcategory(value: unknown): value is Subcategory {
-  return typeof value === 'string' && SUBCATEGORIES.includes(value as Subcategory);
+function isCanonicalPath(value: Record<string, unknown>): boolean {
+  return isNonEmptyString(value.category_l1) &&
+    isNonEmptyString(value.category_l2) &&
+    isNonEmptyString(value.category_l3);
 }
 
 function isLevel(value: unknown): value is Level {
@@ -37,8 +37,14 @@ function validSession(value: unknown): value is GameState {
   if (!isRecord(value) || (value.status !== 'question' && value.status !== 'feedback')) return false;
   if (!Array.isArray(value.questions) || value.questions.length !== 10) return false;
   const validatedQuestions = validateQuestionDataset(value.questions);
-  if (validatedQuestions.status !== 'success') return false;
-  if (!isLevel(value.level) || !value.questions.every((question) => question.level === value.level)) return false;
+  if (validatedQuestions.status !== 'success' || !isLevel(value.level)) return false;
+  const firstQuestion = validatedQuestions.questions[0];
+  if (!firstQuestion || firstQuestion.level !== value.level) return false;
+  if (!validatedQuestions.questions.every((question) =>
+    question.level === value.level &&
+    question.category_l1 === firstQuestion.category_l1 &&
+    question.category_l2 === firstQuestion.category_l2 &&
+    question.category_l3 === firstQuestion.category_l3)) return false;
   if (!Number.isInteger(value.questionIndex) || typeof value.questionIndex !== 'number' || value.questionIndex < 0 || value.questionIndex > 9) return false;
   if (!isFiniteTimestamp(value.questionStartedAt) || !isFiniteTimestamp(value.deadline)) return false;
   if (value.deadline < value.questionStartedAt || !isFiniteTimestamp(value.durationMs) || value.durationMs <= 0) return false;
@@ -47,7 +53,7 @@ function validSession(value: unknown): value is GameState {
   if (typeof value.fiftyFiftyUsed !== 'boolean' || !Array.isArray(value.eliminatedOptionIndexes)) return false;
   if (!value.eliminatedOptionIndexes.every((index) => Number.isInteger(index) && typeof index === 'number')) return false;
   if (value.eliminatedOptionIndexes.length > 2 || new Set(value.eliminatedOptionIndexes).size !== value.eliminatedOptionIndexes.length) return false;
-  const currentQuestion = value.questions[value.questionIndex];
+  const currentQuestion = validatedQuestions.questions[value.questionIndex];
   if (!currentQuestion || value.eliminatedOptionIndexes.some((index) => index < 0 || index >= currentQuestion.options.length || index === currentQuestion.correctIndex)) return false;
   if (value.eliminatedOptionIndexes.length > 0 && !value.fiftyFiftyUsed) return false;
   if (!Array.isArray(value.completedLevels) || !value.completedLevels.every(isLevel)) return false;
@@ -74,16 +80,17 @@ function normalizeProgress(value: unknown): ProgressEntry[] {
   const entries: ProgressEntry[] = [];
   const seen = new Set<string>();
   for (const item of value) {
-    if (!isRecord(item) || !isNonEmptyString(item.category) || !isSubcategory(item.subcategory) || !isLevel(item.level)) continue;
+    if (!isRecord(item) || !isCanonicalPath(item) || !isLevel(item.level)) continue;
     if (typeof item.completed !== 'boolean' || !isNonNegativeInteger(item.bestScore) ||
       !isNonNegativeInteger(item.bestCorrectCount) || item.bestCorrectCount > 10 || !isNonNegativeInteger(item.attempts)) continue;
     if (item.completed !== (item.bestCorrectCount >= 7)) continue;
-    const key = JSON.stringify([item.category, item.subcategory, item.level]);
+    const key = JSON.stringify([item.category_l1, item.category_l2, item.category_l3, item.level]);
     if (seen.has(key)) continue;
     seen.add(key);
     entries.push({
-      category: item.category,
-      subcategory: item.subcategory,
+      category_l1: item.category_l1 as string,
+      category_l2: item.category_l2 as string,
+      category_l3: item.category_l3 as string,
       level: item.level,
       completed: item.completed,
       bestScore: item.bestScore,
@@ -98,11 +105,12 @@ function normalizeLeaderboard(value: unknown): LeaderboardEntry[] {
   if (!Array.isArray(value)) return [];
   const entries: LeaderboardEntry[] = [];
   for (const item of value) {
-    if (!isRecord(item) || !isNonEmptyString(item.category) || !isSubcategory(item.subcategory) || !isLevel(item.level)) continue;
+    if (!isRecord(item) || !isCanonicalPath(item) || !isLevel(item.level)) continue;
     if (!isNonNegativeInteger(item.score) || !isNonNegativeInteger(item.correctCount) || item.correctCount > 10 || !isFiniteTimestamp(item.completedAt)) continue;
     entries.push({
-      category: item.category,
-      subcategory: item.subcategory,
+      category_l1: item.category_l1 as string,
+      category_l2: item.category_l2 as string,
+      category_l3: item.category_l3 as string,
       level: item.level,
       score: item.score,
       correctCount: item.correctCount,
@@ -112,9 +120,65 @@ function normalizeLeaderboard(value: unknown): LeaderboardEntry[] {
   return sortLeaderboard(entries);
 }
 
+function legacyCanonicalKey(category: string, subcategory: string, level: Level): CanonicalLevelKey {
+  switch (subcategory) {
+    case 'europe':
+      return { category_l1: category, category_l2: 'europe', category_l3: 'current-league', level };
+    case 'usa':
+      return { category_l1: category, category_l2: 'usa', category_l3: 'league', level };
+    case 'south-america':
+      return { category_l1: category, category_l2: 'south-america', category_l3: 'league', level };
+    case '2010-2020':
+      return { category_l1: category, category_l2: 'global', category_l3: '2010-2020', level };
+    default:
+      return { category_l1: category, category_l2: 'global', category_l3: 'current', level };
+  }
+}
+
+function migrateLegacyQuestion(value: unknown): unknown {
+  if (!isRecord(value) || !isNonEmptyString(value.category) || !isNonEmptyString(value.subcategory) || !isLevel(value.level)) return value;
+  const { category, subcategory, ...rest } = value;
+  return { ...rest, ...legacyCanonicalKey(category, subcategory, value.level) };
+}
+
+function migrateLegacySession(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.questions)) return value;
+  return { ...value, questions: value.questions.map(migrateLegacyQuestion) };
+}
+
+function migrateLegacyProgress(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return value.map((item: unknown) => {
+    if (!isRecord(item) || !isNonEmptyString(item.category) || !isNonEmptyString(item.subcategory) || !isLevel(item.level)) return item;
+    const { category, subcategory, ...rest } = item;
+    return { ...rest, ...legacyCanonicalKey(category, subcategory, item.level) };
+  });
+}
+
+function migrateLegacyLeaderboard(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return value.map((item: unknown) => {
+    if (!isRecord(item) || !isNonEmptyString(item.category) || !isNonEmptyString(item.subcategory) || !isLevel(item.level)) return item;
+    const { category, subcategory, ...rest } = item;
+    return { ...rest, ...legacyCanonicalKey(category, subcategory, item.level) };
+  });
+}
+
+function migrateVersionOne(input: Record<string, unknown>): unknown {
+  return {
+    ...input,
+    schemaVersion: PERSISTED_STATE_VERSION,
+    session: migrateLegacySession(input.session),
+    progress: migrateLegacyProgress(input.progress),
+    leaderboard: migrateLegacyLeaderboard(input.leaderboard),
+  };
+}
+
 export function createValidatedGameData(input: unknown): PersistedGameData {
   const defaults = createDefaultPersistedGameData();
-  if (!isRecord(input) || input.schemaVersion !== PERSISTED_STATE_VERSION) return defaults;
+  if (!isRecord(input)) return defaults;
+  if (input.schemaVersion === 1) return createValidatedGameData(migrateVersionOne(input));
+  if (input.schemaVersion !== PERSISTED_STATE_VERSION) return defaults;
   return {
     schemaVersion: PERSISTED_STATE_VERSION,
     session: normalizeSession(input.session),

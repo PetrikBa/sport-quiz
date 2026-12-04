@@ -1,5 +1,7 @@
 import { calculateProgressRank } from './domain/progress.ts';
-import type { Level } from './domain/question.ts';
+import type { CategoryPath, Level } from './domain/question.ts';
+import { getCatalogLevel, resolvePopularItem } from './data/questionCatalog.ts';
+import type { PopularItem } from './data/questionCatalog.ts';
 import { AppShell } from './components/AppShell.tsx';
 import { FeedbackScreen } from './components/FeedbackScreen.tsx';
 import { LeaderboardScreen } from './components/LeaderboardScreen.tsx';
@@ -16,28 +18,53 @@ function App() {
   const game = useGameController();
   const rank = calculateProgressRank(game.stored.progress);
   const home = () => game.leaveGame();
+  const manifest = game.catalogState.status === 'ready' ? game.catalogState.manifest : null;
+  const catalogStatus = game.catalogState.status;
+  const catalogError = game.catalogState.status === 'error' ? game.catalogState.message : null;
 
   return (
     <AppShell adsRemoved={game.stored.adsRemoved} rank={rank} onHome={home}>
       {game.view.screen === 'menu' && <MenuScreen
-        hasSession={game.stored.session !== null}
+        hasSession={game.stored.hasSession}
         completedLevels={game.stored.progress.filter((entry) => entry.completed).length}
+        manifest={manifest}
+        catalogStatus={catalogStatus}
+        catalogError={catalogError}
+        onRetryManifest={game.retryManifest}
         onContinue={game.resumeSession}
-        onSelectSubcategory={game.showLevels}
+        onSelectPath={game.showLevels}
+        onStartPopular={(item: PopularItem) => {
+          const key = resolvePopularItem(item);
+          const path: CategoryPath = { category_l1: key.category_l1, category_l2: key.category_l2, category_l3: key.category_l3 };
+          void game.startNewLevel(path, key.level);
+        }}
         onLeaderboard={() => game.openLeaderboard({ screen: 'menu' })}
         onNoAds={() => game.openNoAds({ screen: 'menu' })}
         onSettings={() => game.openSettings({ screen: 'menu' })}
       />}
 
-      {game.view.screen === 'levels' && <LevelsScreen
-        subcategory={game.view.subcategory}
-        progress={game.stored.progress}
-        unlockedLevels={game.getUnlockedLevels(game.view.category, game.view.subcategory)}
-        resumableLevel={game.stored.session && game.stored.session.questions[0]?.category === game.view.category && game.stored.session.questions[0]?.subcategory === game.view.subcategory ? game.stored.session.level : null}
-        onBack={home}
-        onStart={(level) => game.startNewLevel(game.view.screen === 'levels' ? game.view.category : 'football', game.view.screen === 'levels' ? game.view.subcategory : 'current', level)}
-        onResume={game.resumeSession}
-      />}
+      {game.view.screen === 'levels' && (() => {
+        const path = game.view.path;
+        const sessionKey = game.stored.sessionKey;
+        const resumableLevel = sessionKey &&
+          sessionKey.category_l1 === path.category_l1 &&
+          sessionKey.category_l2 === path.category_l2 &&
+          sessionKey.category_l3 === path.category_l3
+          ? sessionKey.level
+          : null;
+        return <LevelsScreen
+          path={path}
+          manifest={manifest}
+          progress={game.stored.progress}
+          unlockedLevels={game.getUnlockedLevels(path)}
+          resumableLevel={resumableLevel}
+          onBack={home}
+          onStart={(level: Level) => { void game.startNewLevel(path, level); }}
+          onResume={game.resumeSession}
+        />;
+      })()}
+
+      {game.view.screen === 'loading' && <section className="screen-stack empty-screen"><div className="empty-card"><strong>{game.view.message}</strong><p>The selected level is being loaded.</p></div></section>}
 
       {game.view.screen === 'question' && <QuestionScreen
         game={game.view.game}
@@ -49,27 +76,21 @@ function App() {
 
       {game.view.screen === 'feedback' && <FeedbackScreen game={game.view.game} onNext={game.nextAfterFeedback} onLeave={home} />}
 
-      {game.view.screen === 'summary' && <SummaryScreen
-        game={game.view.game}
-        rank={rank}
-        onPlayAgain={() => {
-          if (game.view.screen !== 'summary') return;
-          const question = game.view.game.questions[0];
-          game.startNewLevel(question.category, question.subcategory, game.view.game.level);
-        }}
-        onNextLevel={() => {
-          if (game.view.screen !== 'summary') return;
-          const nextLevel = (game.view.game.level + 1) as Level;
-          const question = game.view.game.questions[0];
-          game.startNewLevel(question.category, question.subcategory, nextLevel);
-        }}
-        onLevels={() => {
-          if (game.view.screen === 'summary') game.showLevels(game.view.game.questions[0].subcategory);
-        }}
-        onLeaderboard={() => {
-          if (game.view.screen === 'summary') game.openLeaderboard(game.view);
-        }}
-      />}
+      {game.view.screen === 'summary' && (() => {
+        const summary = game.view.game;
+        const path = game.view.path;
+        const nextLevel = summary.level < 10 ? (summary.level + 1) as Level : null;
+        const nextAvailable = manifest && nextLevel !== null && getCatalogLevel(manifest, { ...path, level: nextLevel })?.status === 'available';
+        return <SummaryScreen
+          game={summary}
+          rank={rank}
+          nextLevelAvailable={Boolean(nextAvailable)}
+          onPlayAgain={() => { void game.startNewLevel(path, summary.level); }}
+          onNextLevel={() => { if (nextLevel !== null) void game.startNewLevel(path, nextLevel); }}
+          onLevels={() => game.showLevels(path)}
+          onLeaderboard={() => game.openLeaderboard({ screen: 'summary', game: summary, path })}
+        />;
+      })()}
 
       {game.view.screen === 'leaderboard' && <LeaderboardScreen
         entries={game.stored.leaderboard}
@@ -94,7 +115,7 @@ function App() {
 
       {game.view.screen === 'empty' && <section className="screen-stack empty-screen">
         <button className="back-link" onClick={game.returnFromEmpty}><span aria-hidden="true">←</span> Back</button>
-        <div className="empty-card"><span aria-hidden="true">!</span><p className="eyebrow">LEVEL {game.view.level}</p><h1>Not enough questions</h1><p>This level has {game.view.available} of the 10 valid questions required. The game cannot start yet.</p><button className="primary-button full-button" onClick={game.returnFromEmpty}>Got it</button></div>
+        <div className="empty-card"><span aria-hidden="true">{game.view.status === 'coming-soon' ? '…' : '!'}</span><p className="eyebrow">LEVEL {game.view.key.level}</p><h1>{game.view.status === 'coming-soon' ? 'Coming soon' : 'Unable to load level'}</h1><p>{game.view.message}</p><button className="primary-button full-button" onClick={game.returnFromEmpty}>Got it</button></div>
       </section>}
     </AppShell>
   );

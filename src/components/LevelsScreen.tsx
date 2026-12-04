@@ -1,11 +1,13 @@
-import { getAvailableQuestionCount, SUBCATEGORY_LABELS } from '../data/questionCatalog.ts';
+import { getCatalogLevel } from '../data/questionCatalog.ts';
+import type { QuestionCatalogManifest } from '../data/questionCatalog.ts';
 import type { ProgressEntry } from '../domain/progress.ts';
-import type { Level, Subcategory } from '../domain/question.ts';
+import type { CategoryPath, Level } from '../domain/question.ts';
 
 const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 interface LevelsScreenProps {
-  subcategory: Subcategory;
+  path: CategoryPath;
+  manifest: QuestionCatalogManifest | null;
   progress: readonly ProgressEntry[];
   unlockedLevels: readonly Level[];
   resumableLevel: Level | null;
@@ -14,14 +16,19 @@ interface LevelsScreenProps {
   onResume: () => void;
 }
 
-export function LevelsScreen({ subcategory, progress, unlockedLevels, resumableLevel, onBack, onStart, onResume }: LevelsScreenProps) {
-  const entries = progress.filter((entry) => entry.subcategory === subcategory);
+function titleFromId(value: string): string {
+  return value.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+}
+
+export function LevelsScreen({ path, manifest, progress, unlockedLevels, resumableLevel, onBack, onStart, onResume }: LevelsScreenProps) {
+  const entries = progress.filter((entry) =>
+    entry.category_l1 === path.category_l1 && entry.category_l2 === path.category_l2 && entry.category_l3 === path.category_l3);
   const completedCount = entries.filter((entry) => entry.completed).length;
   return (
     <div className="screen-stack">
-      <button className="back-link" onClick={onBack}><span aria-hidden="true">←</span> All topics</button>
+      <button className="back-link" onClick={onBack}><span aria-hidden="true">←</span> All quizzes</button>
       <section className="page-heading">
-        <p className="eyebrow">FOOTBALL / {SUBCATEGORY_LABELS[subcategory].toUpperCase()}</p>
+        <p className="eyebrow">{titleFromId(path.category_l1).toUpperCase()} / {titleFromId(path.category_l2).toUpperCase()} / {titleFromId(path.category_l3).toUpperCase()}</p>
         <h1>Choose a level</h1>
         <p>Answer 10 questions. You need at least 7 correct answers to unlock the next level.</p>
       </section>
@@ -36,24 +43,24 @@ export function LevelsScreen({ subcategory, progress, unlockedLevels, resumableL
       <div className="levels-grid">
         {LEVELS.map((level) => {
           const entry = entries.find((item) => item.level === level);
-          const questionCount = getAvailableQuestionCount(subcategory, level);
-          const enoughQuestions = questionCount >= 10;
+          const content = manifest ? getCatalogLevel(manifest, { ...path, level }) : undefined;
+          const available = content?.status === 'available' && content.questionCount >= 10;
           const unlocked = unlockedLevels.includes(level);
+          const playable = available && unlocked;
+          const detail = !available ? 'Coming soon' : entry?.completed ? `Best ${entry.bestCorrectCount}/10` : entry ? `Best ${entry.bestCorrectCount}/10` : unlocked ? 'Ready' : 'Locked';
           return (
             <button
               key={level}
-              className={`level-card ${entry?.completed ? 'level-completed' : ''} ${!unlocked ? 'level-locked' : ''} ${unlocked && !enoughQuestions ? 'level-incomplete' : ''}`}
-              disabled={!unlocked}
+              className={`level-card ${entry?.completed ? 'level-completed' : ''} ${!unlocked ? 'level-locked' : ''} ${!available ? 'level-incomplete' : ''}`}
+              disabled={!playable}
               onClick={() => onStart(level)}
-              aria-label={`Level ${level}${!enoughQuestions ? `, only ${questionCount} of 10 questions available` : unlocked ? '' : ', locked'}`}
+              aria-label={`Level ${level}${!available ? ', coming soon' : unlocked ? '' : ', locked'}`}
             >
               <span className="level-number">{String(level).padStart(2, '0')}</span>
-              <span className="level-status">{entry?.completed ? '✓' : !enoughQuestions ? '…' : unlocked ? '→' : '⌑'}</span>
+              <span className="level-status">{entry?.completed ? '✓' : !available ? '…' : unlocked ? '→' : '⛒'}</span>
               <span className="level-label">LEVEL {level}</span>
-              <span className="level-detail">
-                {entry?.completed ? `Best ${entry.bestCorrectCount}/10` : !enoughQuestions ? `${questionCount}/10 questions` : entry ? `Best ${entry.bestCorrectCount}/10` : unlocked ? 'Ready' : 'Locked'}
-              </span>
-              {entry && entry.bestScore > 0 && <span className="level-score">{entry.bestScore} b</span>}
+              <span className="level-detail">{detail}</span>
+              {entry && entry.bestScore > 0 && <span className="level-score">{entry.bestScore} pts</span>}
             </button>
           );
         })}

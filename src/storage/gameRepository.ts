@@ -1,6 +1,6 @@
 import { expireQuestion } from '../domain/game.ts';
 import type { GameState } from '../domain/gameTypes.ts';
-import type { Category, Level, Subcategory } from '../domain/question.ts';
+import type { CanonicalLevelKey, CategoryPath } from '../domain/question.ts';
 import type { LeaderboardEntry } from '../domain/leaderboard.ts';
 import { LEADERBOARD_LIMIT, sortLeaderboard } from '../domain/leaderboard.ts';
 import {
@@ -50,7 +50,7 @@ export class GameRepository {
     this.update((data) => ({ ...data, session: null }));
   }
 
-  recordAttempt(key: { category: Category; subcategory: Subcategory; level: Level }): void {
+  recordAttempt(key: CanonicalLevelKey): void {
     this.update((data) => ({ ...data, progress: incrementAttempt(data.progress, key) }));
   }
 
@@ -87,8 +87,8 @@ export class GameRepository {
     return calculateProgressRank(this.load().progress);
   }
 
-  getUnlockedLevels(category: Category, subcategory: Subcategory): Level[] {
-    return getUnlockedLevels(category, subcategory, this.load().progress);
+  getUnlockedLevels(path: CategoryPath) {
+    return getUnlockedLevels(path, this.load().progress);
   }
 
   private update(updater: (data: PersistedGameData) => PersistedGameData): void {

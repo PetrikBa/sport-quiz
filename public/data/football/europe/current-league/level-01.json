@@ -1,0 +1,112 @@
+[
+  {
+    "id": "football-europe-current-league-l1-001",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "In what year did the competition that became the UEFA Champions League begin as the European Champion Clubs' Cup?",
+    "options": ["1955", "1965", "1975", "1985"],
+    "correctIndex": 0,
+    "explanation": "The European Champion Clubs' Cup began in 1955. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-002",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "How many clubs compete in the UEFA Champions League league phase under the format introduced in 2024/25?",
+    "options": ["24", "32", "36", "40"],
+    "correctIndex": 2,
+    "explanation": "The league phase contains 36 clubs. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-003",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "How many matches does each club play in the UEFA Champions League league phase?",
+    "options": ["6", "8", "10", "12"],
+    "correctIndex": 1,
+    "explanation": "Each club plays eight league-phase matches. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-004",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "How many different opponents does a club face in the UEFA Champions League league phase?",
+    "options": ["4", "6", "8", "10"],
+    "correctIndex": 2,
+    "explanation": "The eight matches are against eight different opponents. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-005",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "In the Champions League league phase, how many of a club's eight matches are played at home?",
+    "options": ["2", "3", "4", "6"],
+    "correctIndex": 2,
+    "explanation": "Each club plays four matches at home and four away. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-006",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "Which league-phase positions qualify directly for the Champions League round of 16?",
+    "options": ["1st–4th", "1st–8th", "1st–16th", "1st–24th"],
+    "correctIndex": 1,
+    "explanation": "The top eight qualify automatically for the round of 16. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-007",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "What happens to Champions League clubs finishing 9th to 24th in the league phase?",
+    "options": ["They qualify directly for the final", "They enter a two-legged knockout play-off", "They are automatically eliminated", "They move to the Europa League final"],
+    "correctIndex": 1,
+    "explanation": "Clubs placed 9th to 24th contest a two-legged knockout phase play-off. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-008",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "What is the outcome for a club finishing 25th or lower in the Champions League league phase?",
+    "options": ["It is eliminated from the competition", "It enters the round of 16", "It enters the play-off", "It transfers to the Europa League knockout round"],
+    "correctIndex": 0,
+    "explanation": "Clubs placed 25th or lower are eliminated from the competition. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-009",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "How many league-phase matches does each club play in the UEFA Europa League format introduced in 2024/25?",
+    "options": ["6", "8", "10", "12"],
+    "correctIndex": 1,
+    "explanation": "The Europa League league phase has eight matches against eight different opponents. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  },
+  {
+    "id": "football-europe-current-league-l1-010",
+    "category_l1": "football",
+    "category_l2": "europe",
+    "category_l3": "current-league",
+    "level": 1,
+    "question": "How many different opponents does each club face in the UEFA Conference League league phase?",
+    "options": ["4", "6", "8", "10"],
+    "correctIndex": 1,
+    "explanation": "Each club faces six different opponents in the Conference League league phase. Source: https://www.uefa.com/uefachampionsleague/news/0268-12157d69ce2d-9f011c70f6fa-1000--champions-league-format-explained/"
+  }
+]

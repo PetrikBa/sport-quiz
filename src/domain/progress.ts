@@ -1,25 +1,19 @@
-import type { Category, Level, Subcategory } from './question.ts';
+import type { CanonicalLevelKey, CategoryPath, Level } from './question.ts';
 
-export interface ProgressEntry {
-  category: Category;
-  subcategory: Subcategory;
-  level: Level;
+export interface ProgressEntry extends CanonicalLevelKey {
   completed: boolean;
   bestScore: number;
   bestCorrectCount: number;
   attempts: number;
 }
 
-export interface LevelResultRecord {
-  category: Category;
-  subcategory: Subcategory;
-  level: Level;
+export interface LevelResultRecord extends CanonicalLevelKey {
   score: number;
   correctCount: number;
 }
 
-export function progressKey(entry: Pick<ProgressEntry, 'category' | 'subcategory' | 'level'>): string {
-  return JSON.stringify([entry.category, entry.subcategory, entry.level]);
+export function progressKey(entry: CanonicalLevelKey): string {
+  return JSON.stringify([entry.category_l1, entry.category_l2, entry.category_l3, entry.level]);
 }
 
 export function calculateProgressRank(progress: readonly ProgressEntry[]): number {
@@ -27,13 +21,16 @@ export function calculateProgressRank(progress: readonly ProgressEntry[]): numbe
 }
 
 export function getUnlockedLevels(
-  category: Category,
-  subcategory: Subcategory,
+  path: CategoryPath,
   progress: readonly ProgressEntry[],
 ): Level[] {
   const completed = new Set(
     progress
-      .filter((entry) => entry.category === category && entry.subcategory === subcategory && entry.completed)
+      .filter((entry) =>
+        entry.category_l1 === path.category_l1 &&
+        entry.category_l2 === path.category_l2 &&
+        entry.category_l3 === path.category_l3 &&
+        entry.completed)
       .map((entry) => entry.level),
   );
   const unlocked: Level[] = [1];
@@ -47,7 +44,7 @@ export function getUnlockedLevels(
 
 export function incrementAttempt(
   progress: readonly ProgressEntry[],
-  key: Pick<ProgressEntry, 'category' | 'subcategory' | 'level'>,
+  key: CanonicalLevelKey,
 ): ProgressEntry[] {
   const keyString = progressKey(key);
   const existing = progress.find((entry) => progressKey(entry) === keyString);
@@ -67,7 +64,10 @@ export function applyLevelResult(
   const existing = progress.find((entry) => progressKey(entry) === keyString);
   if (!existing) {
     return [...progress, {
-      ...result,
+      category_l1: result.category_l1,
+      category_l2: result.category_l2,
+      category_l3: result.category_l3,
+      level: result.level,
       completed: result.correctCount >= 7,
       bestScore: result.score,
       bestCorrectCount: result.correctCount,

@@ -4,8 +4,9 @@ import { filterQuestions, validateAndFilterQuestions, validateQuestionDataset } 
 
 const question = {
   id: 'q-1',
-  category: 'football',
-  subcategory: 'europe',
+  category_l1: 'football',
+  category_l2: 'europe',
+  category_l3: 'current-league',
   level: 1,
   question: 'Which country won UEFA Euro 2020?',
   options: ['Italy', 'England', 'France', 'Spain'],
@@ -51,21 +52,21 @@ describe('validateQuestionDataset', () => {
 });
 
 describe('question filtering', () => {
-  it('returns questions matching category, subcategory, and level', () => {
+  it('returns questions matching the canonical three-level path and level', () => {
     assert.deepEqual(filterQuestions([question], {
-      category: 'football', subcategory: 'europe', level: 1,
+      category_l1: 'football', category_l2: 'europe', category_l3: 'current-league', level: 1,
     }), { status: 'success', questions: [question] });
   });
 
   it('returns empty when a valid filter has no matches', () => {
     assert.deepEqual(validateAndFilterQuestions([question], {
-      category: 'football', subcategory: 'usa', level: 1,
+      category_l1: 'football', category_l2: 'usa', category_l3: 'league', level: 1,
     }), { status: 'empty', questions: [] });
   });
 
   it('returns error for invalid filters', () => {
     assert.equal(validateAndFilterQuestions([question], {
-      category: '', subcategory: 'invalid', level: 0,
+      category_l1: '', category_l2: 'invalid', category_l3: 'league', level: 0,
     }).status, 'error');
   });
 });

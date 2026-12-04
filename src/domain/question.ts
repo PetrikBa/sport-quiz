@@ -1,19 +1,17 @@
-export type Category = string;
-
-export type Subcategory =
-  | 'current'
-  | '2010-2020'
-  | 'europe'
-  | 'usa'
-  | 'south-america';
-
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
-export interface Question {
-  id: string;
-  category: Category;
-  subcategory: Subcategory;
+export interface CategoryPath {
+  category_l1: string;
+  category_l2: string;
+  category_l3: string;
+}
+
+export interface CanonicalLevelKey extends CategoryPath {
   level: Level;
+}
+
+export interface Question extends CanonicalLevelKey {
+  id: string;
   question: string;
   options: string[];
   correctIndex: number;
@@ -21,11 +19,7 @@ export interface Question {
   explanation?: string;
 }
 
-export interface QuestionFilter {
-  category: Category;
-  subcategory: Subcategory;
-  level: Level;
-}
+export type QuestionFilter = CanonicalLevelKey;
 
 export interface ValidationIssue {
   index: number;

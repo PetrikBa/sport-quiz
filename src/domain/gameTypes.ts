@@ -34,6 +34,15 @@ export interface SummaryState extends LevelSessionData {
   rank: number;
 }
 
+export interface SummaryDisplayState {
+  level: Level;
+  score: number;
+  correctCount: number;
+  passed: boolean;
+  nextLevelUnlocked: boolean;
+  rank: number;
+}
+
 export type GameState = QuestionState | FeedbackState | SummaryState;
 
 export type StartLevelResult =
